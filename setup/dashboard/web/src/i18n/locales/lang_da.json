@@ -1,5 +1,6 @@
 {
   "AGREE": "Jeg er med, gør det!",
+  "ALIST": "AList er et fillisteprogramm, der understøtter flere lagerplaceringer, herunder lokalt lager og cloud-drev, og giver en webgrænseflade til at gennemse, uploade, downloade og dele filer.",
   "APP_INSTALL_TXT": "Skriv denne kommando for at installere software",
   "APP_UNINSTALL_TXT": "Skriv denne kommando for at afinstallere software",
   "APP_UPGRADE_TXT": "Skriv denne kommando for at opgradere software",
@@ -180,6 +181,7 @@
   "UNINSTALLING_TITLE": "Afinstallerer",
   "UNINSTALLING_TXT_1": "Vent venligst et øjeblik",
   "UNINSTALLING_TXT_2": "bliver afinstalleret fra dit system.",
+  "UNINSTALL_ALIST_TXT": "Du er ved at afinstallere AList fra dit system.<br/><br/>Dette vil fuldstændig fjerne din konfiguration, dine data og dine lagerindstillinger... denne handling kan ikke fortrydes. <br/><br/>Du kan geninstallere AList til enhver tid, men dine lager- og linkede mappeindstillinger vil blive nulstillet til standard.",
   "UNINSTALL_AUTODL_TXT": "Du er ved at afinstallere AutoDL-iRSSi fra dit system.<br/><br/>Dette vil fuldstændig fjerne dine kofigurations og delte indstillinger... denne handling kan ikke fortrydes. <br/><br/>Du har mulighed for at geninstallere AutoDL-iRSSi til hver en tid, men din sti til lagering og linkede mappeindstillinger vil blive nulstillet til standard.",
   "UNINSTALL_BTSYNC_TXT": "Du er ved at afinstallere BitTorrent Sync fra dit system.<br/><br/>Dette vil fuldstændig fjerne dine kofigurations og delte indstillinger... denne handling kan ikke fortrydes. <br/><br/>Du har mulighed for at geninstallere BitTorrent Sync til hver en tid, men din sti til lagering og linkede mappeindstillinger vil blive nulstillet til standard.",
   "UNINSTALL_CIFS_TXT": "Du er ved at afinstallere Samba Server fra systemet.<br/><br/>Hele konfigurationen fjernes. Handlingen kan ikke fortrydes.<br/><br/>Du kan til enhver tid geninstallere Samba Server.",

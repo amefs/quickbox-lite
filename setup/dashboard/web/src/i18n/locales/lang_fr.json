@@ -1,5 +1,6 @@
 {
   "AGREE": "Je comprends, fais-le!",
+  "ALIST": "AList est un programme de liste de fichiers prenant en charge plusieurs stockages, y compris le stockage local et les lecteurs cloud, et proposant une interface web pour parcourir, téléverser, télécharger et partager des fichiers.",
   "APP_INSTALL_TXT": "Saisissez cette commande pour installer un logiciel",
   "APP_UNINSTALL_TXT": "Saisissez cette commande pour désinstaller un logiciel",
   "APP_UPGRADE_TXT": "Saisissez cette commande pour mettre à jour un logiciel",
@@ -180,6 +181,7 @@
   "UNINSTALLING_TITLE": "Désinstallation",
   "UNINSTALLING_TXT_1": "Patientez pendant que",
   "UNINSTALLING_TXT_2": "soit désinstallé de votre système.",
+  "UNINSTALL_ALIST_TXT": "Vous êtes sur le point de désinstaller AList de votre système.<br/><br/>Cela va complètement supprimer votre configuration, vos données et vos paramètres de stockage... cette action est irréversible. <br/><br/>Vous pouvez réinstaller AList à tout moment, cependant, vos paramètres de stockage et de dossiers liés seront réinitialisés.",
   "UNINSTALL_AUTODL_TXT": "Vous êtes sur le point de désinstaller AutoDL-iRSSi de votre système.<br/><br/>Cela va complètement supprimer toutes ses configurations et paramètres de dossiers partagés ... cette action est irréversible. <br/><br/>Vous pouvez réinstaller AutoDL-iRSSi à tout moment, cependant, vos chemin de stockage et les paramètres des dossiers liés seront réinitialisés.",
   "UNINSTALL_BTSYNC_TXT": "Vous êtes sur le point de désinstaller BitTorrent Sync de votre système.<br/><br/>Cela va complètement supprimer toutes ses configurations et paramètres de dossiers partagés ... cette action est irréversible. <br/><br/>Vous pouvez réinstaller BitTorrent Sync à tout moment, cependant, vos chemin de stockage et les paramètres des dossiers liés seront réinitialisés.",
   "UNINSTALL_CIFS_TXT": "Vous êtes sur le point de désinstaller Samba Server du système.<br/><br/>Toute la configuration sera supprimée. Cette action est irréversible.<br/><br/>Vous pouvez réinstaller Samba Server à tout moment.",

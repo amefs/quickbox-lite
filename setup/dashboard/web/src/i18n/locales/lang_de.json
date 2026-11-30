@@ -1,5 +1,6 @@
 {
   "AGREE": "Ich verstehe, zieh durch!",
+  "ALIST": "AList ist ein Dateilistenprogramm, das mehrere Speicher unterstützt, darunter lokalen Speicher und Cloud-Laufwerke, und eine Weboberfläche zum Ansehen, Hochladen, Herunterladen und Teilen von Dateien bietet.",
   "APP_INSTALL_TXT": "Führe diesen Befehl via SSH aus, um eine Software-Paketes zu installieren.",
   "APP_UNINSTALL_TXT": "Führe diesen Befehl via SSH aus, um eine Software-Paketes zu löschen.",
   "APP_UPGRADE_TXT": "Führe diesen Befehl via SSH aus, um eine Software-Paketes zu aktualisieren.",
@@ -180,6 +181,7 @@
   "UNINSTALLING_TITLE": "Deinstalliere",
   "UNINSTALLING_TXT_1": "Bitte warte kurz, während",
   "UNINSTALLING_TXT_2": "von deinem System deinstalliert wird.",
+  "UNINSTALL_ALIST_TXT": "Du bist gerade dabei, AList auf deinem System zu deinstallieren.<br/><br/>Diese Aktion wird deine gesamte Konfiguration, alle Daten und Speichereinstellungen löschen und ist nicht rückgängig zu machen. <br/><br/>Du kannst AList aber jederzeit neu installieren, dabei werden jedoch deine Speicher- und verknüpften Ordnereinstellungen komplett zurückgesetzt.",
   "UNINSTALL_AUTODL_TXT": "Du bist gerade dabei, AutoDL-iRSSi auf deinem System zu deinstallieren.<br/><br/>Diese Aktion wird deine gesamte Konfiguration sowie alle Einstellungen gemeinsamer Ordner löschen und ist nicht rückgängig zu machen. <br/><br/>Du kannst aber jederzeit AutoDL-iRSSi neu installieren, dabei werden jedoch dein Speicherpfad sowie die verknüpften Ordnereinstellungen kompett zurückgesetzt.",
   "UNINSTALL_BTSYNC_TXT": "Du bist gerade dabei, BitTorrent Sync auf deinem System zu deinstallieren.<br/><br/>Diese Aktion wird deine gesamte Konfiguration sowie alle Einstellungen gemeinsamer Ordner löschen und ist nicht rückgängig zu machen. <br/><br/>Du kannst aber jederzeit BitTorrent Sync neu installieren, dabei werden jedoch dein Speicherpfad sowie die verknüpften Ordnereinstellungen kompett zurückgesetzt.",
   "UNINSTALL_CIFS_TXT": "Du bist dabei, Samba Server vom System zu deinstallieren.<br/><br/>Dabei wird die gesamte Konfiguration entfernt. Diese Aktion kann nicht rückgängig gemacht werden.<br/><br/>Samba Server kann jederzeit erneut installiert werden.",

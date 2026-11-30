@@ -1376,7 +1376,7 @@ function _insdashboard() {
 
 function _askapps() {
 	app_list=$(
-		whiptail --title "$INFO_TITLE_APPS" --checklist --separate-output --separate-output "$INFO_TEXT_APPS" --ok-button "$BUTTON_OK" --cancel-button "$BUTTON_CANCLE" 16 56 8 \
+		whiptail --title "$INFO_TITLE_APPS" --checklist --separate-output --separate-output "$INFO_TEXT_APPS" --ok-button "$BUTTON_OK" --cancel-button "$BUTTON_CANCLE" 18 56 9 \
 			"rtorrent" "$CHOICE_TEXT_APPS_1" OFF \
 			"transmission" "$CHOICE_TEXT_APPS_2" OFF \
 			"qbittorrent" "$CHOICE_TEXT_APPS_3" OFF \
@@ -1384,7 +1384,8 @@ function _askapps() {
 			"mktorrent" "$CHOICE_TEXT_APPS_5" OFF \
 			"ffmpeg" "$CHOICE_TEXT_APPS_6" ON \
 			"filebrowser" "$CHOICE_TEXT_APPS_7" OFF \
-			"linuxrar" "$CHOICE_TEXT_APPS_8" ON 3>&1 1>&2 2>&3
+			"linuxrar" "$CHOICE_TEXT_APPS_8" ON \
+			"alist" "$CHOICE_TEXT_APPS_9" OFF 3>&1 1>&2 2>&3
 	)
 	_askrtgui
 	_askdenytracker
@@ -1601,6 +1602,17 @@ function _insapps() {
 		else
 			failed_apps+=("vouchproxy")
 		fi
+	fi
+	sleep 1
+	if [[ "$app_list" =~ "alist" ]]; then
+		echo -e "XXX\n80\n$INFO_TEXT_INSTALLAPP_11\nXXX"
+		if bash "${local_setup_script}alist.sh" "${OUTTO}" >/dev/null 2>&1; then
+			echo -e "XXX\n84\n$INFO_TEXT_INSTALLAPP_11$INFO_TEXT_DONE\nXXX"
+		else
+			failed_apps+=("alist")
+		fi
+	else
+		echo -e "XXX\n80\n$INFO_TEXT_INSTALLAPP_11$INFO_TEXT_SKIP\nXXX"
 	fi
 	sleep 1
 	if ((${#failed_apps[@]})); then
@@ -2028,7 +2040,7 @@ function _usage() {
 
     Available applications:
     rtorrent | rutorrent | flood | transmission | qbittorrent
-    deluge | mktorrent | ffmpeg | filebrowser | linuxrar
+    deluge | mktorrent | ffmpeg | filebrowser | linuxrar | alist
 
   -h, --help                       display this help and exit"
 }
@@ -2448,7 +2460,7 @@ function _normalize_config() {
 	for package in "${packages[@]}"; do
 		[[ -z $package ]] && continue
 		case "$package" in
-			rtorrent|rutorrent|flood|transmission|qbittorrent|deluge|mktorrent|ffmpeg|filebrowser|linuxrar|authelia|vouchproxy|lecert) ;;
+			rtorrent|rutorrent|flood|transmission|qbittorrent|deluge|mktorrent|ffmpeg|filebrowser|linuxrar|alist|authelia|vouchproxy|lecert) ;;
 			*) _error "Unsupported package: $package"; return 1 ;;
 		esac
 		case "$package" in
@@ -2612,7 +2624,7 @@ function _generate_config() {
 ################################################################################
 # OPT GENERATOR
 ################################################################################
-if ! ARGS=$(getopt -a -o c:d:hrH:p:P:s:t:u: -l config:,allow-http-config,generate-config,config-output:,skip-summary,domain:,help,ftp-ip:,lang:,reboot,with-log,no-log,with-ftp,no-ftp,with-bbr,no-bbr,with-cf,with-sf,with-osdn,with-github,auth-provider:,auth-mode:,admin-email:,smtp-host:,smtp-port:,smtp-username:,smtp-password:,smtp-sender:,oidc-auth-url:,oidc-token-url:,oidc-userinfo-url:,oidc-client-id:,oidc-client-secret:,oidc-end-session-endpoint:,oidc-user:,oidc-user-map:,oidc-email-domains:,with-rtorrent,with-rutorrent,with-flood,with-transmission,with-qbittorrent,with-deluge,with-mktorrent,with-ffmpeg,with-filebrowser,with-linuxrar,qbittorrent-version:,deluge-version:,qbit-libt-version:,de-libt-version:,rtorrent-version:,transmission-version:,hostname:,port:,username:,password:,source:,theme:,tz:,timezone: -- "$@")
+if ! ARGS=$(getopt -a -o c:d:hrH:p:P:s:t:u: -l config:,allow-http-config,generate-config,config-output:,skip-summary,domain:,help,ftp-ip:,lang:,reboot,with-log,no-log,with-ftp,no-ftp,with-bbr,no-bbr,with-cf,with-sf,with-osdn,with-github,auth-provider:,auth-mode:,admin-email:,smtp-host:,smtp-port:,smtp-username:,smtp-password:,smtp-sender:,oidc-auth-url:,oidc-token-url:,oidc-userinfo-url:,oidc-client-id:,oidc-client-secret:,oidc-end-session-endpoint:,oidc-user:,oidc-user-map:,oidc-email-domains:,with-rtorrent,with-rutorrent,with-flood,with-transmission,with-qbittorrent,with-deluge,with-mktorrent,with-ffmpeg,with-filebrowser,with-linuxrar,with-alist,qbittorrent-version:,deluge-version:,qbit-libt-version:,de-libt-version:,rtorrent-version:,transmission-version:,hostname:,port:,username:,password:,source:,theme:,tz:,timezone: -- "$@")
 then
 	_usage
     exit 1
@@ -2751,6 +2763,7 @@ while true; do
 	--with-ffmpeg) app_list+=" ffmpeg"; _cli_override_packages+=" ffmpeg" ;;
 	--with-filebrowser) app_list+=" filebrowser"; _cli_override_packages+=" filebrowser" ;;
 	--with-linuxrar) app_list+=" linuxrar"; _cli_override_packages+=" linuxrar" ;;
+	--with-alist) app_list+=" alist"; _cli_override_packages+=" alist" ;;
 	--qbittorrent-version) qbit_ver="$2"; _cli_override[qbit_ver]="$qbit_ver"; shift;;
 	--deluge-version) de_ver="$2"; _cli_override[de_ver]="$de_ver"; shift;;
 	--qbit-libt-version) qbit_libt_ver="$2"; _cli_override[qbit_libt_ver]="$qbit_libt_ver"; shift;;

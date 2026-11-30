@@ -144,7 +144,7 @@ Options:
 
     Available applications:
     rtorrent | rutorrent | flood | transmission | qbittorrent
-    deluge | mktorrent | ffmpeg | filebrowser | linuxrar
+    deluge | mktorrent | ffmpeg | filebrowser | linuxrar | alist
 
   -h, --help                       display this help and exit
 ```

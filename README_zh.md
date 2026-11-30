@@ -140,7 +140,7 @@ QuickBox Lite Setup Script
 
     可选的 APP:
     rtorrent | rutorrent | flood | transmission | qbittorrent
-    deluge | mktorrent | ffmpeg | filebrowser | linuxrar
+    deluge | mktorrent | ffmpeg | filebrowser | linuxrar | alist
 
   -h, --help                       显示该帮助文档并退出
 
