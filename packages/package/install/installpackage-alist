@@ -166,7 +166,8 @@ function _configureApp() {
 	local passphrase passtext password
 	passphrase=$(cat /root/.ssh/local_user)
 	passtext=$(cat /root/.admin.info | cut -d: -f2)
-	password=$(printf '%s' "${passtext}" | openssl enc -aes-128-ecb -pbkdf2 -a -d -pass "pass:${passphrase}" -nosalt)
+	# Keep the trailing newline in the base64 input; openssl fails to decrypt without it.
+	password=$(printf '%s\n' "${passtext}" | openssl enc -aes-128-ecb -pbkdf2 -a -d -pass "pass:${passphrase}" -nosalt)
 	if [[ -z ${password} ]]; then
 		_error "Could not read the dashboard admin password for ${APP_TITLE}."
 		exit 1

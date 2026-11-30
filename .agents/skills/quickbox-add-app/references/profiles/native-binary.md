@@ -61,6 +61,14 @@ install 脚本负责：
 - 配置和数据目录归目标用户所有；
 - 配置失败不会被当作安装成功。
 
+需要复用面板管理员凭据时，按以下步骤解密 `/root/.admin.info` 的第二个字段：
+
+1. 沿用仓库现有的 openssl 调用形式和参数，不改动算法与选项。
+2. 用 `printf '%s\n'` 或 `echo` 把密文送入 openssl，保留结尾换行。
+3. 不用 `printf '%s'`。
+4. 解密结果为空或报 `wrong final block length` 时，检查输入结尾是否缺换行。
+5. 用自造凭据做集成验证时，按 setup.sh 的格式生成：128 位十六进制口令、`printf '%s\n'` 加密、口令文件带结尾换行。
+
 ## Service
 
 服务定义沿用仓库现有管理方式和命名习惯。若使用模板实例，dashboard 的 service key、commands 白名单和实际 unit 名必须一致。
