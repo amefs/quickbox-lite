@@ -63,6 +63,17 @@ function _fix_nginx_app_include() {
 # decides whether this stage may change the host: the operator keeps whatever
 # Node.js is already installed, and an unsupported one surfaces as a failed
 # dashboard health check with the previous tree restored.
+function _applyUpdateFixes() {
+	local fix_dir="${_qb_lib_dir}/fixes"
+	local fix
+	for fix in "${fix_dir}"/*.sh; do
+		[[ -f "${fix}" ]] || continue
+		_qbRunHelper "Failed to apply update fix: $(basename "${fix}")" \
+			bash "${fix}" || return 1
+	done
+	return 0
+}
+
 function _updateNodeRuntime() {
 	if [[ ${QB_SKIP_NODE:-0} -eq 1 ]]; then
 		local installed="missing"
@@ -103,6 +114,9 @@ function _updateservice() {
 	lap=$(_qbNowMs)
 	_fix_nginx_app_include || return 1
 	_qbReportLap "nginx app include" "${lap}"
+	lap=$(_qbNowMs)
+	_applyUpdateFixes || return 1
+	_qbReportLap "update fixes" "${lap}"
 	# Refresh the system runtime even when Node.js 24 is already installed.
 	# The dashboard updater stages dependencies and restarts the service only
 	# after the new runtime is ready.
