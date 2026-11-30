@@ -139,21 +139,21 @@ process identity in both the container and native systemd environments.
 
 ## Probe and theme completion
 
-WebSocket health probes read and validate the Upgrade response, including the
-server's `Sec-WebSocket-Accept`, then close immediately; a stalled handshake
-consumes the five-second deadline. A transient HTTP 400 during nginx reload is
-retried within the same deadline; authentication rejection and invalid Upgrade
-headers fail immediately. Host/Origin, Basic credentials, provider cookies, TLS
-and both Socket.IO paths are checked. Session cookies with expiry zero are
-usable; expired cookies are rejected.
+The dashboard health checker probes HTTP, polling and WebSocket directly on
+the Node backend. It checks both Socket.IO paths and validates each Upgrade
+response, including `Sec-WebSocket-Accept`, before closing the connection. Each
+handshake attempt has a five-second deadline. A timeout or connection failure
+gets one retry on the same path. HTTP rejection and invalid Upgrade headers
+fail the probe without triggering this retry. With `--expect-proxy`, the checker
+also requests nginx's static `/qb-healthz` endpoint.
 
 Theme selection returns after the synchronous file copy, marker update and
 nginx reload succeed. Deployment callers run the full post-activation health
 check. Sandbox tests cover both themes, reload failure, handshake rejection,
-delayed/stalled responses and cookie selection. After an upgrade, the updater
-retries the complete health check within a five-second activation window while
-nginx replaces its workers; a persistent failure rolls back, and standalone
-health probes report authentication failures immediately.
+and delayed or stalled responses. After an upgrade, the updater starts another
+complete health check if a failed round finishes within the five-second retry
+window. A round already in progress can run past that window. If it then
+reports failure, the updater rolls back.
 
 ## Native systemd acceptance
 
