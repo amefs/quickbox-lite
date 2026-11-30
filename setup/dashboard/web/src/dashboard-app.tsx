@@ -6,6 +6,7 @@ import { Alert, Button, Card, Col, ConfigProvider, Layout, Row } from "antd";
 import { useTranslation } from "react-i18next";
 
 import type { DashboardBootstrapPayload } from "../../ws/src/shared/bootstrap-contract";
+import { filterEnabledDashboardMenuEntries } from "../../ws/src/shared/dashboard-menu";
 import { DashboardHeader, DashboardSidebar } from "./components/dashboard-layout";
 import {
     BandwidthTablesSlot,
@@ -47,10 +48,9 @@ export function DashboardApp({ bootstrap, bootstrapReady = true, backendRetry = 
     const locale = normalizeLocale(i18n.language);
     const { config, menuState } = bootstrap.chrome;
     const serviceRows = useServiceControlRows(bootstrap);
-    const enabledServices = new Set(serviceRows.filter((row) => row.enabledAtBoot).map((row) => row.id));
     const visibleMenuState = {
         ...menuState,
-        installedMenuEntries: menuState.installedMenuEntries.filter((entry) => !entry.serviceId || enabledServices.has(entry.serviceId)),
+        installedMenuEntries: filterEnabledDashboardMenuEntries(menuState.installedMenuEntries, serviceRows),
     };
 
     return (
