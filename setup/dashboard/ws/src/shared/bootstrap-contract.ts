@@ -23,6 +23,7 @@ export interface DashboardChromeMenuEntry {
     name: string;
     url: string;
     logo?: string;
+    serviceId?: string;
 }
 
 export interface DashboardChromeMenuState {

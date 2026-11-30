@@ -18,7 +18,7 @@ import {
     SystemLoadSlot,
     UptimeSlot,
 } from "./runtime/data-slots";
-import { ServiceControlSlot } from "./runtime/service-control-client";
+import { ServiceControlSlot, useServiceControlRows } from "./runtime/service-control-client";
 import { executeBoxAction, useCommandConnection, type BackendRetryState } from "./runtime/dashboard-runtime-client";
 import { SystemResponseSlot } from "./runtime/system-response-client";
 import { getAntdThemeConfig, useDashboardTheme } from "./runtime/theme-store";
@@ -46,6 +46,12 @@ export function DashboardApp({ bootstrap, bootstrapReady = true, backendRetry = 
     }
     const locale = normalizeLocale(i18n.language);
     const { config, menuState } = bootstrap.chrome;
+    const serviceRows = useServiceControlRows(bootstrap);
+    const enabledServices = new Set(serviceRows.filter((row) => row.enabledAtBoot).map((row) => row.id));
+    const visibleMenuState = {
+        ...menuState,
+        installedMenuEntries: menuState.installedMenuEntries.filter((entry) => !entry.serviceId || enabledServices.has(entry.serviceId)),
+    };
 
     return (
         <ConfigProvider locale={getAntdLocale(locale)} theme={getAntdThemeConfig(activeTheme)}>
@@ -56,7 +62,7 @@ export function DashboardApp({ bootstrap, bootstrapReady = true, backendRetry = 
                 </header>
                 <Layout style={{ background: "transparent" }}>
                     <div id="quickbox-sidebar-root" className="leftpanel ps">
-                        <DashboardSidebar username={config.username} menuState={menuState} theme={activeTheme} />
+                        <DashboardSidebar username={config.username} menuState={visibleMenuState} theme={activeTheme} />
                     </div>
                     <Layout.Content className="mainpanel" style={{ background: "transparent" }}>
                         <div className="contentpanel">
