@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import React from "react";
 import { useTranslation } from "react-i18next";
 import { InfoCircleOutlined, SyncOutlined, UsbOutlined } from "@ant-design/icons";
 import { Button, ConfigProvider, Switch, Tooltip } from "antd";

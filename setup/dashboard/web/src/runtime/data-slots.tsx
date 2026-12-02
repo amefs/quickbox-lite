@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import React, { useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 
 import { isBandwidthTableData, type BandwidthIslandBridge, type BandwidthTableData } from "../../../ws/src/shared/bandwidth-contract";
 import type { DashboardBootstrapPayload } from "../../../ws/src/shared/bootstrap-contract";

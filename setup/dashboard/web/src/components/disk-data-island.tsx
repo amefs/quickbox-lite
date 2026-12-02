@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import React from "react";
 import { Trans, useTranslation } from "react-i18next";
 
 import type { DiskDataPayload, DiskDataRawData, DiskFileSystemRow } from "../../../ws/src/shared/disk-data-contract";

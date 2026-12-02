@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import React from "react";
-
 import type { NetworkRate } from "../../../ws/src/shared/network-status-contract";
 import { SkeletonText } from "./placeholder";
 
