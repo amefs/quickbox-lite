@@ -134,7 +134,10 @@ function _updateApp() {
 		_execute "systemctl start ${APP_SERVICE}@${username}"
 		exit 1
 	fi
-	_execute "systemctl start ${APP_SERVICE}@${username}"
+	if ! _execute "systemctl start ${APP_SERVICE}@${username}"; then
+		_error "Failed to start ${APP_TITLE} after update."
+		exit 1
+	fi
 	_success "${APP_TITLE} is now up to date."
 }
 

@@ -91,10 +91,11 @@ curl -fL --connect-timeout 15 --max-time 300 --retry 3 --retry-delay 2 -o "${tmp
 
 tar -xzf "${tmpdir}/${asset}" -C "${tmpdir}" "${APP_NAME}" ||
 	_die "could not extract ${asset}"
+chmod 0755 "${tmpdir}/${APP_NAME}" ||
+	_die "could not mark ${APP_NAME} executable"
+"${tmpdir}/${APP_NAME}" version >/dev/null 2>&1 ||
+	_die "the downloaded binary does not run on this host"
 install -m 0755 "${tmpdir}/${APP_NAME}" "${INSTALL_PATH}/${APP_NAME}" ||
 	_die "could not install ${INSTALL_PATH}/${APP_NAME}"
-
-"${INSTALL_PATH}/${APP_NAME}" version >/dev/null 2>&1 ||
-	_die "the downloaded binary does not run on this host"
 
 echo "Installed AList ${latest_tag} for linux/${ALIST_ARCH}."

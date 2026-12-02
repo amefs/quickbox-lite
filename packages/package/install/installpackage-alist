@@ -241,8 +241,14 @@ TimeoutStopSec=300
 [Install]
 WantedBy=multi-user.target
 EOF
-	_execute "systemctl daemon-reload"
-	_execute "nginx -s reload"
+	if ! _execute "systemctl daemon-reload"; then
+		_error "Failed to reload systemd for ${APP_TITLE}."
+		exit 1
+	fi
+	if ! _execute "nginx -s reload"; then
+		_error "Failed to reload nginx for ${APP_TITLE}."
+		exit 1
+	fi
 	_success "${APP_TITLE} configured."
 }
 
@@ -256,8 +262,14 @@ function _installAppStart() {
 	_info "Starting ${APP_TITLE}..."
 	local username
 	username=$(cut -d: -f1 /root/.admin.info)
-	_execute "systemctl enable ${APP_SERVICE}@${username}"
-	_execute "systemctl start ${APP_SERVICE}@${username}"
+	if ! _execute "systemctl enable ${APP_SERVICE}@${username}"; then
+		_error "Failed to enable ${APP_TITLE} service."
+		exit 1
+	fi
+	if ! _execute "systemctl start ${APP_SERVICE}@${username}"; then
+		_error "Failed to start ${APP_TITLE} service."
+		exit 1
+	fi
 	_success "${APP_TITLE} started."
 }
 
@@ -295,6 +307,6 @@ _setLock
 _installInfo
 _installApp
 _configureApp
-_installAppLock
 _installAppStart
+_installAppLock
 _lockCleanup
