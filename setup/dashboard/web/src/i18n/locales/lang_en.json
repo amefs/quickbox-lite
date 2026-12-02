@@ -1,6 +1,6 @@
 {
   "AGREE": "I understand, do it!",
-  "ALIST": "AList is a file list program that supports multiple storage, including local storage and cloud drives, and provides a web interface to browse, upload, download and share files.",
+  "ALIST": "AList is a file list program supporting multiple local and cloud storages with a web interface.",
   "APP_INSTALL_TXT": "Type this command to install a software",
   "APP_UNINSTALL_TXT": "Type this command to uninstall a software",
   "APP_UPGRADE_TXT": "Type this command to upgrade a software",

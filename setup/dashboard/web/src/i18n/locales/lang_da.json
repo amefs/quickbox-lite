@@ -1,6 +1,6 @@
 {
   "AGREE": "Jeg er med, gør det!",
-  "ALIST": "AList er et fillisteprogramm, der understøtter flere lagerplaceringer, herunder lokalt lager og cloud-drev, og giver en webgrænseflade til at gennemse, uploade, downloade og dele filer.",
+  "ALIST": "AList er et fillisteprogram til lokalt lager og cloud-drev med en webgrænseflade.",
   "APP_INSTALL_TXT": "Skriv denne kommando for at installere software",
   "APP_UNINSTALL_TXT": "Skriv denne kommando for at afinstallere software",
   "APP_UPGRADE_TXT": "Skriv denne kommando for at opgradere software",

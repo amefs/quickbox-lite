@@ -1,6 +1,6 @@
 {
   "AGREE": "Je comprends, fais-le!",
-  "ALIST": "AList est un programme de liste de fichiers prenant en charge plusieurs stockages, y compris le stockage local et les lecteurs cloud, et proposant une interface web pour parcourir, téléverser, télécharger et partager des fichiers.",
+  "ALIST": "AList est un programme de liste de fichiers prenant en charge le stockage local et le cloud via une interface web.",
   "APP_INSTALL_TXT": "Saisissez cette commande pour installer un logiciel",
   "APP_UNINSTALL_TXT": "Saisissez cette commande pour désinstaller un logiciel",
   "APP_UPGRADE_TXT": "Saisissez cette commande pour mettre à jour un logiciel",

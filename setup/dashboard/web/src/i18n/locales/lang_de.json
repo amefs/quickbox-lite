@@ -1,6 +1,6 @@
 {
   "AGREE": "Ich verstehe, zieh durch!",
-  "ALIST": "AList ist ein Dateilistenprogramm, das mehrere Speicher unterstützt, darunter lokalen Speicher und Cloud-Laufwerke, und eine Weboberfläche zum Ansehen, Hochladen, Herunterladen und Teilen von Dateien bietet.",
+  "ALIST": "AList ist ein Dateilistenprogramm für lokalen Speicher und Cloud-Laufwerke mit einer Weboberfläche.",
   "APP_INSTALL_TXT": "Führe diesen Befehl via SSH aus, um eine Software-Paketes zu installieren.",
   "APP_UNINSTALL_TXT": "Führe diesen Befehl via SSH aus, um eine Software-Paketes zu löschen.",
   "APP_UPGRADE_TXT": "Führe diesen Befehl via SSH aus, um eine Software-Paketes zu aktualisieren.",

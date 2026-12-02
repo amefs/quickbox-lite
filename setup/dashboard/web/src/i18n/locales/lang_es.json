@@ -1,6 +1,6 @@
 {
   "AGREE": "Lo entiendo ¡hazlo!",
-  "ALIST": "AList es un programa de listado de archivos compatible con varios almacenamientos, incluidos el almacenamiento local y las unidades en la nube, y ofrece una interfaz web para explorar, subir, descargar y compartir archivos.",
+  "ALIST": "AList es un gestor de archivos compatible con almacenamiento local y en la nube con interfaz web.",
   "APP_INSTALL_TXT": "Escribe este comando para instalar software",
   "APP_UNINSTALL_TXT": "Escribe este comando para desinstalar software",
   "APP_UPGRADE_TXT": "Escribe este comando para actualizar software",
