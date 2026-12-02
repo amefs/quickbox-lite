@@ -6,15 +6,19 @@ Deployment profile 只描述“应用如何部署和运行”，不重复 setup�
 
 先查看上游官方发布方式和仓库已有实现，再选择最接近的 profile。
 
-| Profile | 适用形态 | 状态 |
-| --- | --- | --- |
-| `native-binary` | 官方提供可直接运行的二进制或静态制品 | 已有详细规范 |
-| `package-manager` | 主要通过目标系统包管理器安装 | 按需扩展 |
-| `container` | 应用以容器作为主要运行单元 | 按需扩展 |
-| `source-build` | 目标环境需要从源码构建 | 按需扩展 |
-| `custom` | 不符合以上模式 | 先总结约束，再建立独立 profile |
+| Profile | 适用形态 | 仓库代表应用 | 参考文档 |
+| --- | --- | --- | --- |
+| `native-binary` | 官方提供可直接运行的二进制或静态制品 | `alist`, `filebrowser`, `authelia`, `rclone` | `profiles/native-binary.md` |
+| `package-manager` | 主要通过 `apt` 源或 `.deb` 包管理器安装 | `plex`, `jellyfin`, `emby`, `syncthing`, `fail2ban` | `profiles/package-manager.md` |
+| `container` | 以 Docker Compose + oneshot systemd 运行 | `pbh` | `profiles/container.md` |
+| `python-venv` | 基于 `pyenv` / virtualenv / `pip` 安装 | `flexget`, `sabnzbd`, `art`, `denyhosts` | `profiles/python-venv.md` |
+| `node-npm` | 基于 `qbEnsureNodejs` / `npm` 安装 | `flood`, `novnc` | `profiles/node-npm.md` |
+| `php-web` | nginx + `php-fpm`，无独立 daemon 服务 | `rutorrent`, `h5ai`, `speedtest` | `profiles/php-web.md` |
+| `source-build` | 目标环境从源码/tarball 编译构建 | `qbittorrent`, `deluge`, `rtorrent`, `mktorrent` | `profiles/source-build.md` |
+| `system-addon` | 无 Web UI 的系统工具、网络或挂载组件 | `ffmpeg`, `linuxrar`, `cifs`, `nfs`, `lecert` | `profiles/system-addon.md` |
+| `custom` | 不符合以上模式 | — | 按下方契约建立独立 profile |
 
-“按需扩展”表示结构已预留，但不能据此假定仓库已经支持该部署方式。
+`updatepackage-<app>` 与 `setup/scripts/<app>.sh` 在各 profile 中均为可选文件，取决于应用是否支持原地升级及是否加入安装器 TUI/CLI。
 
 ## Profile 契约
 

@@ -38,24 +38,29 @@ location /<app>/ {
 
 也可以通过带 URI 的 `proxy_pass` 实现路径替换；采用哪种写法应与仓库现有 nginx 风格保持一致，并用实际请求验证结果。
 
-## 认证 gate
+## 配置文件分工与认证 gate
 
-应用 location 内统一调用 `qbNginxAuth`，不要手写 `auth_basic` / `auth_request` 指令：
+仓库中 Nginx 配置有明确分工：
+
+- `/etc/nginx/conf.d/<app>.conf`：位于 `http {}` 上下文，**仅用于定义 `upstream`**；
+- `/etc/nginx/apps/<app>.conf`：由站点 `server {}` 通过 `include /etc/nginx/apps/*.conf;` 加载，**存放 `location` 块与认证指令**，同时也是 `qbAuthMigrate` 默认扫描路径。文件名必须以 `.conf` 结尾。
+
+应用 `location` 内统一调用 `qbNginxAuth`，不要手写 `auth_basic` / `auth_request` 指令：
 
 ```bash
 $(bash /usr/local/bin/quickbox/system/auxiliary/qbNginxAuth proxy "/etc/htpasswd.d/htpasswd.${username}" "  ")
 ```
 
-自带登录的应用同样保留 gate。
+`qbNginxAuth` 支持 `plain`、`proxy`、`fastcgi` 三种模式（`qbNginxAuth <plain|proxy|fastcgi> <htpasswd-path> [indent]`），并会输出 `# qb-auth-basic-user-file:` 与 `# qb-auth-mode:` 元数据注释，供后续 `qbAuthMigrate` 在 `basic` / `authelia` / `vouch` 之间切换认证方式。自带登录的应用同样保留 gate；仅当应用因使用独立非管理员 Basic Auth 账密而刻意不参与 SSO 迁移时（参考 `h5ai`），才在配置中标记 `# qb-auth-lock: basic`。
 
 ### 占用 `Authorization` 头的应用
 
-按以下步骤处理：
+若应用自身 API 使用 `Authorization` 请求头（例如 Bearer/JWT token）：
 
 1. 抓取应用登录后的一个 API 请求，确认请求头中出现 `Authorization`。
-2. 确认 `/etc/nginx/apps/authelia-auth.conf` 的 `location = /authelia/authz` 内含 `proxy_set_header Authorization "";`。
-3. 应用 location 调用 `qbNginxAuth` 保留 gate。数据路径沿用同一个前缀 location。
-4. 验证两个场景：无会话请求返回带 `Location` 的 302；已登录 + 应用 token 请求返回上游的 `application/json`。
+2. 确认当前启用的认证子请求（如 Authelia 的 `/authelia/authz`）会清空转发给认证网关的 `Authorization` 头（`proxy_set_header Authorization "";`），避免网关把应用 token 误判为 Basic 凭据。
+3. 应用 location 仍调用 `qbNginxAuth` 保留 gate，数据路径沿用同一个前缀 location。
+4. 验证两个场景：无会话请求被网关拦截（如 401/302）；已登录且携带应用 token 的请求正常返回上游响应。
 
 ## 通用检查
 

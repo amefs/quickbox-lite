@@ -30,7 +30,9 @@ agent_created: true
 
 查找与目标应用最接近的现有实现，完整查看它的生命周期脚本、辅助脚本、setup 接线、dashboard 配置和测试。
 
-不要只按应用类型选母版，还要比较：部署方式、是否有 Web UI、服务管理方式、配置格式、更新方式和子路径行为。
+不要只按应用类型选母版，还要比较：部署方式、是否加入安装器 TUI/CLI（仓库多数应用仅支持 `box install` 与 Dashboard PMC）、是否有 Web UI、服务模型（单用户模板 `<app>@$username$` / 系统服务 / 多服务 / 无服务）、配置格式、更新方式和子路径行为。
+
+仓库当前为单用户模式，主用户统一从 `/root/.admin.info` 读取；部分旧脚本仍残留遍历 `/root/.qbuser/` 的历史多用户循环，选母版时不要照抄。
 
 ### 2. 确认 deployment profile
 
@@ -38,9 +40,16 @@ agent_created: true
 
 当前已有的详细 profile：
 
-- `references/profiles/native-binary.md`：官方二进制/静态制品直接部署。
+- `references/profiles/native-binary.md`：官方二进制/静态制品直接部署；
+- `references/profiles/package-manager.md`：`apt` 源或 `.deb` 包管理器安装；
+- `references/profiles/container.md`：Docker Compose + `Type=oneshot` systemd 运行；
+- `references/profiles/python-venv.md`：基于 `pyenv` / venv / `pip` 的 Python 应用；
+- `references/profiles/node-npm.md`：基于 `qbEnsureNodejs` / `npm` 的 Node.js 应用；
+- `references/profiles/php-web.md`：nginx + `php-fpm`、无独立 daemon 的 PHP Web 应用；
+- `references/profiles/source-build.md`：目标环境从源码/tarball 编译构建；
+- `references/profiles/system-addon.md`：无 Web UI 的系统工具、网络或挂载组件。
 
-如果目标应用属于其他部署方式，不要把 native-binary 模板硬套过去。先检查仓库是否已有对应模式；没有时，按 deployment profile 的统一契约补充新的 profile 文档和实现约束。
+属于以上形态之外的全新部署方式时，按 `deployment-profiles.md` 的统一契约补充新的 profile 文档。
 
 ### 3. 核实上游事实
 
@@ -58,7 +67,7 @@ agent_created: true
 
 按选定 profile 实现获取、安装、卸载和更新。
 
-遵循仓库已有包脚本结构与 lint 约束。关键操作失败必须返回非零状态，不能在服务未启动、配置未生效时仍标记安装成功。
+遵循 `packages/package/README.md`、模板文件与 `scripts/lint-package-scripts.py` 的结构、锁机制和 `getopt` 约束。关键操作失败必须返回非零状态，不能在服务未启动、配置未生效时仍标记安装成功。
 
 涉及凭据时，避免把明文写入共享日志。更新默认保留用户数据与配置，除非应用自身升级要求明确需要迁移。
 
@@ -76,7 +85,7 @@ agent_created: true
 
 ### 7. 重建生成物
 
-修改 dashboard 源码后，按仓库当前 CI、lockfile 和 package scripts 使用对应的 Node/包管理器执行 lint、test、build，并提交仓库要求跟踪的生成物。
+修改 dashboard 源码后，按仓库当前 CI、lockfile 和 package scripts（分别检查 `setup/dashboard/ws` 与 `setup/dashboard/web`）执行 lint、test、build，并提交仓库要求跟踪的生成物。
 
 ### 8. 验证
 
@@ -95,6 +104,13 @@ agent_created: true
 
 - `references/deployment-profiles.md` — 部署方式选择与新增 profile 的统一契约
 - `references/profiles/native-binary.md` — 原生二进制/静态制品部署细节
+- `references/profiles/package-manager.md` — `apt` 源 / `.deb` 包管理器部署细节
+- `references/profiles/container.md` — Docker Compose + oneshot systemd 部署细节
+- `references/profiles/python-venv.md` — `pyenv` / venv / `pip` 部署细节
+- `references/profiles/node-npm.md` — `qbEnsureNodejs` / `npm` 部署细节
+- `references/profiles/php-web.md` — nginx + `php-fpm` Web 应用部署细节
+- `references/profiles/source-build.md` — 源码编译构建部署细节
+- `references/profiles/system-addon.md` — 无 Web UI 系统组件部署细节
 - `references/touchpoints.md` — package、setup/CLI、dashboard 字段、生成物、文档和测试接线清单
 - `references/reverse-proxy.md` — Web 子路径反代选择与验证
 - `references/verification.md` — 与执行环境解耦的分层验收流程
