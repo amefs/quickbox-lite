@@ -279,6 +279,12 @@ function _chPasswd() {
 		_execute "systemctl start filebrowser-ee@${username}"
 		_success "File Browser Enhanced password updated"
 	fi
+	if [[ -f /install/.alist.lock ]]; then
+		_execute "systemctl stop alist@${username}"
+		sudo -u "${username}" -H /usr/local/bin/alist admin set --data "/home/${username}/.config/alist" -- "${password}" >/dev/null 2>&1
+		_execute "systemctl start alist@${username}"
+		_success "AList password updated"
+	fi
 	if [[ -f /install/.${username}.flexget.lock ]]; then
 		_execute "systemctl stop flexget@${username}"
 		if [[ -f /home/${username}/.local/flexget3/bin/flexget ]]; then

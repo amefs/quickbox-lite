@@ -73,9 +73,9 @@ command -v tar >/dev/null 2>&1 || _die "tar is required"
 
 release_url="https://api.github.com/repos/AlistGo/alist/releases/latest"
 if command -v jq >/dev/null 2>&1; then
-	latest_tag=$(curl -fsSL "${release_url}" | jq -r '.tag_name // empty')
+	latest_tag=$(curl -fsSL --connect-timeout 15 --max-time 60 "${release_url}" | jq -r '.tag_name // empty')
 else
-	latest_tag=$(curl -fsSL "${release_url}" | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -n 1)
+	latest_tag=$(curl -fsSL --connect-timeout 15 --max-time 60 "${release_url}" | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -n 1)
 fi
 [[ -n ${latest_tag} ]] || _die "could not determine the latest release"
 
@@ -86,7 +86,7 @@ tmpdir=$(mktemp -d)
 trap 'rm -rf "${tmpdir}"' EXIT
 
 echo "Downloading ${asset} (${latest_tag})..."
-curl -fL --retry 3 --retry-delay 2 -o "${tmpdir}/${asset}" "${download_url}" ||
+curl -fL --connect-timeout 15 --max-time 300 --retry 3 --retry-delay 2 -o "${tmpdir}/${asset}" "${download_url}" ||
 	_die "could not download ${download_url}"
 
 tar -xzf "${tmpdir}/${asset}" -C "${tmpdir}" "${APP_NAME}" ||

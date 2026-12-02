@@ -1612,7 +1612,7 @@ function _insapps() {
 			failed_apps+=("alist")
 		fi
 	else
-		echo -e "XXX\n80\n$INFO_TEXT_INSTALLAPP_11$INFO_TEXT_SKIP\nXXX"
+		echo -e "XXX\n84\n$INFO_TEXT_INSTALLAPP_11$INFO_TEXT_SKIP\nXXX"
 	fi
 	sleep 1
 	if ((${#failed_apps[@]})); then

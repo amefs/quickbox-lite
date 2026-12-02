@@ -177,7 +177,7 @@ function _configureApp() {
 	chown "${username}:${username}" -R "${data_dir}"
 
 	# The CLI prints the password it sets, so keep its output out of the shared log.
-	if ! sudo -u "${username}" -H /usr/local/bin/alist admin set "${password}" --data "${data_dir}" >/dev/null 2>&1; then
+	if ! sudo -u "${username}" -H /usr/local/bin/alist admin set --data "${data_dir}" -- "${password}" >/dev/null 2>&1; then
 		_error "${APP_TITLE} could not initialise its data directory."
 		exit 1
 	fi
