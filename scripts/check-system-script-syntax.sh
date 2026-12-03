@@ -25,12 +25,17 @@ scripts=(
 	packages/system/update/qbUpdateTimer
 	packages/system/update/qbUpdateStep
 	packages/system/update/qbUpdateLib
+	packages/system/update/qbUpdateFixLib
 	packages/system/update/qbUpdateRevert
 	packages/system/auxiliary/qbEnsureSudoers
 	packages/system/auxiliary/qbNginxAuth
 	packages/system/auxiliary/qbAbortTask
 	scripts/check-system-script-syntax.sh
 )
+
+for fix in packages/system/update/fixes/*.sh; do
+	[[ -f "${fix}" ]] && scripts+=("${fix}")
+done
 
 for script in "${scripts[@]}"; do
 	bash -n "${script}"

@@ -1,0 +1,30 @@
+#!/bin/bash
+#
+# Shared helpers for ordered update fix scripts under packages/system/update/fixes/.
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# Apply a mutating command to an nginx config file with backup, validation,
+# reload, and automatic rollback on failure.
+qb_fix_apply_nginx() {
+	local target="$1"
+	local label="$2"
+	shift 2
+	local backup output
+	backup=$(mktemp) || return 1
+	cp -p "${target}" "${backup}" || { rm -f "${backup}"; return 1; }
+	if ! "$@" "${target}"; then
+		cp -p "${backup}" "${target}" || true
+		rm -f "${backup}"
+		return 1
+	fi
+	if ! output=$(nginx -t 2>&1) || ! output=$(nginx -s reload 2>&1); then
+		[[ -n "${output}" ]] && printf '%s\n' "${output}" >&2
+		cp -p "${backup}" "${target}" || { rm -f "${backup}"; return 1; }
+		rm -f "${backup}"
+		nginx -t >/dev/null 2>&1 && nginx -s reload >/dev/null 2>&1 || true
+		return 1
+	fi
+	rm -f "${backup}"
+	echo "${label}"
+}

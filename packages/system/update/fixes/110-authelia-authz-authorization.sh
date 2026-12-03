@@ -4,6 +4,8 @@
 # Authorization header, so application tokens are not parsed as Basic
 # credentials by Authelia.
 #
+# Fix-After: 010-nginx-app-include.sh
+# Managed-Paths: /etc/nginx/apps/authelia-auth.conf
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 set -uo pipefail
