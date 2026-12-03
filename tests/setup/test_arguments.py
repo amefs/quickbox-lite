@@ -170,7 +170,7 @@ case "$name" in installpackage-rutorrent|installpackage-flood) exit "${GUI_EXIT:
 exit "${CHILD_EXIT:-0}"
 '''
         for name in ("qbittorrent", "deluge", "transmission", "rtorrent", "rutorrent", "flood",
-                     "filebrowser", "linuxrar", "ffmpeg", "mktorrent", "lecert", "authelia", "vouchproxy"):
+                     "filebrowser", "alist", "linuxrar", "ffmpeg", "mktorrent", "lecert", "authelia", "vouchproxy"):
             path = package_dir / f"installpackage-{name}"
             path.write_text(child)
             path.chmod(0o755)
@@ -201,7 +201,7 @@ exit "${CHILD_EXIT:-0}"
             assert record["args"] == ["-l", log, *flags], (name, record)
 
         log = str(root / "log path;*.txt")
-        for name in ("ffmpeg", "filebrowser", "linuxrar", "mktorrent"):
+        for name in ("ffmpeg", "filebrowser", "alist", "linuxrar", "mktorrent"):
             result = run_script(name, log, CHILD_EXIT="42")
             assert result.returncode == 42, (name, result.stderr)
             record = json.loads(capture.read_text().splitlines()[-1])

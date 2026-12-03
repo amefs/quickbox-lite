@@ -22,6 +22,7 @@ class FixtureServer(ThreadingHTTPServer):
     backend = False
     failure = ""
     delay = 0
+    first_websocket_failure = ""
     health_status = 200
     login_status = 500
 
@@ -48,6 +49,13 @@ class Handler(BaseHTTPRequestHandler):
         if self.headers.get("Upgrade", "").lower() == "websocket" and status == 200:
             if self.path.startswith("/socket.io/"):
                 time.sleep(self.server.delay)
+                first_failure = self.server.first_websocket_failure
+                self.server.first_websocket_failure = ""
+                if first_failure:
+                    if first_failure == "timeout":
+                        time.sleep(6)
+                    self.close_connection = True
+                    return
             if self.server.failure == "websocket":
                 status = 400
             else:
@@ -99,11 +107,16 @@ class BackendHealthTest(unittest.TestCase):
             QUICKBOX_WS_HEALTH_NGINX_SITE=str(site),
         )
 
-    def health(self, proxy=True):
+    def health(self, proxy=True, timeout=8, verbose=False):
         started = time.monotonic()
         args = ["bash", str(HELPER)] + (["--expect-proxy"] if proxy else [])
-        result = subprocess.run(args, env=self.env, text=True, capture_output=True, timeout=8)
+        if verbose:
+            args.append("--verbose")
+        result = subprocess.run(args, env=self.env, text=True, capture_output=True, timeout=timeout)
         return result, time.monotonic() - started
+
+    def backend_upgrades(self):
+        return [path.split("?", 1)[0] for path, headers in self.backend.requests if "Upgrade" in headers]
 
     def test_success_checks_backend_transports_and_static_nginx_readiness(self):
         result, elapsed = self.health()
@@ -154,17 +167,22 @@ class BackendHealthTest(unittest.TestCase):
         ):
             with self.subTest(failure=failure):
                 self.backend.failure = failure
+                self.backend.requests.clear()
                 result, _ = self.health()
                 self.assertEqual(result.returncode, 1, result.stderr)
                 self.assertIn(diagnostic, result.stderr)
+                self.assertEqual(self.backend_upgrades(), ["/socket.io/", "/ws/socket.io/"])
 
-    def test_invalid_upgrade_headers_are_rejected(self):
+    def test_invalid_upgrade_headers_are_rejected_without_retry(self):
         for failure in ("accept", "connection", "upgrade"):
             with self.subTest(failure=failure):
                 self.backend.failure = failure
+                self.backend.requests.clear()
                 result, _ = self.health()
                 self.assertEqual(result.returncode, 1, result.stderr)
-                self.assertIn("backend WebSocket Upgrade", result.stderr)
+                self.assertIn("backend WebSocket Upgrade /socket.io failed: 101 (invalid Upgrade response headers)",
+                              result.stderr)
+                self.assertEqual(self.backend_upgrades(), ["/socket.io/", "/ws/socket.io/"])
 
     def test_delayed_handshake_is_accepted(self):
         self.backend.delay = 0.25
@@ -173,13 +191,32 @@ class BackendHealthTest(unittest.TestCase):
         self.assertGreater(elapsed, 0.25)
         self.assertLess(elapsed, 3)
 
+    def test_transient_handshake_timeout_is_retried(self):
+        self.backend.first_websocket_failure = "timeout"
+        result, elapsed = self.health()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("6 checks", result.stderr)
+        self.assertGreater(elapsed, 4.5)
+        self.assertLess(elapsed, 9)
+        self.assertEqual(self.backend_upgrades(), ["/socket.io/", "/socket.io/", "/ws/socket.io/"])
+
+    def test_transient_disconnect_is_retried(self):
+        self.backend.first_websocket_failure = "disconnect"
+        result, _ = self.health(verbose=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("backend WebSocket Upgrade /socket.io: 101 (first attempt: 000 (connection failure))",
+                      result.stderr)
+        self.assertEqual(self.backend_upgrades(), ["/socket.io/", "/socket.io/", "/ws/socket.io/"])
+
     def test_handshake_deadline_is_bounded(self):
         self.backend.delay = 6
-        result, elapsed = self.health()
+        result, elapsed = self.health(timeout=14)
         self.assertEqual(result.returncode, 1, result.stderr)
-        self.assertIn("backend WebSocket Upgrade /socket.io failed: 000", result.stderr)
-        self.assertGreater(elapsed, 4.5)
-        self.assertLess(elapsed, 7)
+        self.assertIn("backend WebSocket Upgrade /socket.io failed: 000 (handshake timeout)", result.stderr)
+        self.assertIn("first attempt: 000 (handshake timeout)", result.stderr)
+        self.assertGreater(elapsed, 9.5)
+        self.assertLess(elapsed, 13)
+        self.assertEqual(self.backend_upgrades(), ["/socket.io/", "/socket.io/", "/ws/socket.io/"])
 
     def test_nginx_host_defaults_to_configured_domain_and_allows_override(self):
         self.env.pop("QUICKBOX_WS_HEALTH_HOST", None)

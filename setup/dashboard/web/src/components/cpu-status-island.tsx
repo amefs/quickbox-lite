@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import React from "react";
-
 import type { CpuStaticData } from "../../../ws/src/shared/cpu-status-contract";
 import { SkeletonText } from "./placeholder";
 

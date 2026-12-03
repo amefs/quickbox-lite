@@ -76,7 +76,7 @@ _http_code() {
 }
 
 # A successful upgrade keeps the connection open; stop after validating its headers.
-_websocket_code() {
+_websocket_result() {
 	QB_HEALTH_URL="$1" QB_HEALTH_GATEWAY="${SECRET}" python3 - <<'PYEOF'
 import base64
 import hashlib
@@ -112,10 +112,16 @@ try:
         tokens = [token.strip().lower() for token in response.getheader('Connection', '').split(',')]
         if (response.getheader('Upgrade', '').lower() != 'websocket'
                 or 'upgrade' not in tokens or not hmac.compare_digest(accepted, expected)):
-            code = '000'
+            code = '101 (invalid Upgrade response headers)'
     print(code)
-except (TimeoutError, OSError, ValueError, http.client.HTTPException):
-    print('000')
+except TimeoutError:
+    print('000 (handshake timeout)')
+except OSError:
+    print('000 (connection failure)')
+except http.client.HTTPException:
+    print('000 (invalid HTTP response)')
+except ValueError:
+    print('000 (invalid handshake request)')
 finally:
     signal.setitimer(signal.ITIMER_REAL, 0)
     if connection is not None:
@@ -159,11 +165,21 @@ for SOCKET_PATH in /socket.io /ws/socket.io; do
 	else
 		_check_fail "backend polling ${SOCKET_PATH} failed: ${POLL_CODE}"
 	fi
-	WS_CODE=$(_websocket_code "${BASE}${SOCKET_PATH}/?EIO=4&transport=websocket")
-	if [[ "${WS_CODE}" == 101 ]]; then
-		_check_pass "backend WebSocket Upgrade ${SOCKET_PATH}: 101"
+	WS_URL="${BASE}${SOCKET_PATH}/?EIO=4&transport=websocket"
+	WS_RESULT=$(_websocket_result "${WS_URL}")
+	WS_RETRY_DETAIL=""
+	# Retry transport failures once. A single handshake can use the updater's
+	# entire window for retrying the complete health check.
+	case "${WS_RESULT}" in
+		"000 (handshake timeout)" | "000 (connection failure)")
+			WS_RETRY_DETAIL=" (first attempt: ${WS_RESULT})"
+			WS_RESULT=$(_websocket_result "${WS_URL}")
+			;;
+	esac
+	if [[ "${WS_RESULT}" == 101 ]]; then
+		_check_pass "backend WebSocket Upgrade ${SOCKET_PATH}: 101${WS_RETRY_DETAIL}"
 	else
-		_check_fail "backend WebSocket Upgrade ${SOCKET_PATH} failed: ${WS_CODE}"
+		_check_fail "backend WebSocket Upgrade ${SOCKET_PATH} failed: ${WS_RESULT}${WS_RETRY_DETAIL}"
 	fi
 done
 

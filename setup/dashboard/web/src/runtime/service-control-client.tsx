@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import React, { useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import i18n from "../i18n";
 
 import {

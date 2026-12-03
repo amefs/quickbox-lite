@@ -1,5 +1,6 @@
 {
   "AGREE": "Lo entiendo ¡hazlo!",
+  "ALIST": "AList es un gestor de archivos compatible con almacenamiento local y en la nube con interfaz web.",
   "APP_INSTALL_TXT": "Escribe este comando para instalar software",
   "APP_UNINSTALL_TXT": "Escribe este comando para desinstalar software",
   "APP_UPGRADE_TXT": "Escribe este comando para actualizar software",
@@ -180,6 +181,7 @@
   "UNINSTALLING_TITLE": "Desinstalando",
   "UNINSTALLING_TXT_1": "Por favor, espera,",
   "UNINSTALLING_TXT_2": "está siendo desinstalado de tu sistema.",
+  "UNINSTALL_ALIST_TXT": "Estás a punto de desinstalar AList de tu sistema.<br/><br/>Esto eliminará completamente toda la configuración, los datos y los ajustes de almacenamiento... esta acción es irreversible. <br/><br/>Puedes reinstalar AList en cualquier momento, sin embargo, tus ajustes de almacenamiento y carpetas vinculadas se restablecerán.",
   "UNINSTALL_AUTODL_TXT": "Estás a punto de desinstalar AutoDL-iRSSi de tu sistema.<br/><br/>Esto eliminará completamente toda la configuración y los ajustes de directorios compartidos... esta acción es irreversible. <br/><br/>Puedes reinstalar AutoDL-iRSSi en cualquier momento, sin embargo, tu ruta de almacenamiento y sus directorios enlazados serán establecidos por defecto.",
   "UNINSTALL_BTSYNC_TXT": "Estás a punto de desinstalar BitTorrent Sync de tu sistema.<br/><br/>Esto eliminará completamente toda la configuración y los ajustes de directorios compartidos... esta acción es irreversible. <br/><br/>Puedes reinstalar BitTorrent Sync en cualquier momento, sin embargo, tu ruta de almacenamiento y sus directorios enlazados serán establecidos por defecto.",
   "UNINSTALL_CIFS_TXT": "Estás a punto de desinstalar Samba Server del sistema.<br/><br/>Se eliminará toda la configuración. Esta acción es irreversible.<br/><br/>Puedes volver a instalar Samba Server en cualquier momento.",

@@ -4,6 +4,7 @@
 
 ### General additions
 
+- Add AList as a dashboard-managed file list application, installed from the release archive for the host architecture
 - Add `box revert` and `box abort` to roll back an update or stop the running operation
 - Add a running-task widget with a stop action
 - Add deployment, authentication, update and script lint suites, gated in CI

@@ -29,6 +29,7 @@ const menuEntries: MenuEntry[] = [
     { package: "qbittorrent", name: "qBittorrent", url: "/qbittorrent/", logo: "img/brands/qbittorrent.png" },
     { package: "btsync", name: "BTSync", url: "/$username$.btsync/", logo: "img/brands/btsync.png" },
     { package: "emby", name: "Emby", url: "/emby/", logo: "img/brands/emby.png" },
+    { package: "alist", name: "AList", url: "/alist/", logo: "img/brands/alist.png" },
     { package: "filebrowser", name: "File Browser", url: "/filebrowser/", logo: "img/brands/filebrowser.png" },
     { package: "filebrowser-ee", name: "File Browser Enhanced", url: "/filebrowser-ee/", logo: "img/brands/filebrowser.png" },
     { package: "flexget", name: "FlexGet", url: "/flexget/", logo: "img/brands/flexget.png" },

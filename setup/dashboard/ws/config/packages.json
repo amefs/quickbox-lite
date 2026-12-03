@@ -1,5 +1,19 @@
 [
     {
+        "package"     : "alist",
+        "name"        : "AList",
+        "description" : "ALIST",
+        "lockfile"    : "/install/.alist.lock",
+        "uninstall"   : "UNINSTALL_ALIST_TXT",
+        "boxonly"     : false,
+        "services"    : {
+            "alist" : {
+                "process"  : "alist",
+                "name"     : "AList",
+                "username" : "$username$"
+            }
+        }
+    }, {
         "package"     : "autodlirssi",
         "name"        : "AutoDL-iRSSi",
         "description" : "AUTODL",

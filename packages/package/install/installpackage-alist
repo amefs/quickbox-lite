@@ -1,0 +1,312 @@
+#!/bin/bash
+#
+# [QuickBox Lite AList Installer]
+#
+# GitHub:           https://github.com/amefs/quickbox-lite
+# Author:           Amefs
+# Current version:  v1.6.1
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+################################################################################
+
+################################################################################
+# HELP FUNCTIONS
+################################################################################
+export NEWT_COLORS='
+root=,black
+window=,lightgray
+shadow=,color8
+title=color8,
+checkbox=,magenta
+entry=,color8
+label=blue,
+actlistbox=,magenta
+actsellistbox=,magenta
+helpline=,magenta
+roottext=,magenta
+emptyscale=magenta
+disabledentry=magenta,
+'
+
+_norm=$(tput sgr0)
+_red=$(tput setaf 1)
+_green=$(tput setaf 2)
+_tan=$(tput setaf 3)
+_cyan=$(tput setaf 6)
+
+function _execute() {
+	($1 >>"${OUTTO}" 2>&1)
+}
+function _print() {
+	printf "${_norm}%s${_norm}\n" "$@"
+	printf "%s\n" "$@" >>"${OUTTO}"
+}
+function _info() {
+	printf "${_cyan}➜ %s${_norm}\n" "$@"
+	printf ">> Info: %s\n" "$@" >>"${OUTTO}"
+}
+function _success() {
+	printf "${_green}✓ %s${_norm}\n" "$@"
+	printf ">> Success: %s\n" "$@" >>"${OUTTO}"
+}
+function _warning() {
+	printf "${_tan}⚠ %s${_norm}\n" "$@"
+	printf ">> Warning: %s\n" "$@" >>"${OUTTO}"
+}
+function _error() {
+	printf "${_red}✗ %s${_norm}\n" "$@"
+	printf ">> Error: %s\n" "$@" >>"${OUTTO}"
+}
+
+################################################################################
+# APP VARIABLE
+################################################################################
+APP_TITLE="AList"
+APP_NAME="alist"
+APP_SERVICE="alist"
+APP_BASEDEPS=""
+APP_HOST="127.0.0.1"
+
+# RANDOM PORT
+APP_WEB_PORT_LOW="15551"
+APP_WEB_PORT_HIGH="15600"
+
+APP_LOCK=".${APP_NAME}.lock"
+OUTTO="/srv/dashboard/db/output.log"
+
+################################################################################
+# SCRIPT FUNCTIONS
+################################################################################
+function _usage() {
+	echo -e "\nQuickBox Lite $APP_TITLE Installer"
+	echo -e "\nUsage: \n$(basename "$0") [-h] [-l logfile]"
+	echo -e "\nOptions:\n"
+	echo "-l, --log <logfile>       specific log file"
+	echo ""
+	echo "-h, --help                display this help and exit"
+}
+
+################################################################################
+# INSTALL FUNCTIONS
+################################################################################
+function _lockCheck() {
+	if [[ -f "/install/.install.lock" ]]; then
+		prevApp=$(cat /install/.install.lock)
+		_info "$prevApp process running."
+		_info "If you believe this to be in error, please manually remove the /install/.install.lock"
+		_error "Exiting..."
+		exit 1
+	fi
+	if [[ -f "/install/$APP_LOCK" ]]; then
+		_error "${APP_TITLE} already installed !"
+		exit 1
+	fi
+}
+
+function _setLock() {
+	( set -o noclobber; echo "${APP_TITLE}" >/install/.install.lock ) || exit 1
+	lock_identity=$(stat -Lc '%d:%i' /install/.install.lock) || exit 1
+	trap '_clearInstallLock' EXIT
+}
+
+function _clearInstallLock() {
+	if [[ -n ${lock_identity:-} && $(stat -Lc '%d:%i' /install/.install.lock 2>/dev/null) == "$lock_identity" ]]; then
+		rm -f /install/.install.lock
+	fi
+}
+
+function _lockCleanup() {
+	echo "$APP_TITLE Install Complete!
+
+
+Close this dialog box to refresh your browser" >>"${OUTTO}" 2>&1
+	_clearInstallLock
+}
+
+function _installInfo() {
+	_print "
+$APP_TITLE will now be installed.
+
+This process may take a few minutes
+Please wait until the process is completed
+"
+}
+
+function _installApp() {
+	_info "Installing ${APP_TITLE}..."
+	cd /tmp || exit 1
+	if ! /usr/local/bin/quickbox/system/auxiliary/getalist.sh >>"${OUTTO}" 2>&1; then
+		_error "${APP_TITLE} could not be downloaded."
+		exit 1
+	fi
+	_success "${APP_TITLE} installed."
+}
+
+function _configureApp() {
+	_info "Configuring ${APP_TITLE}..."
+
+	local username data_dir config_file
+	username=$(cut -d: -f1 /root/.admin.info)
+	data_dir="/home/${username}/.config/${APP_NAME}"
+	config_file="${data_dir}/config.json"
+
+	# get used port
+	local usedport=""
+	if (find /install/ -type f | grep -q .$APP_NAME.port); then
+		usedport=$(cat "$(find /install/ -type f | grep .$APP_NAME.port)")
+	fi
+	# generate available port
+	PORT=$(shuf -i ${APP_WEB_PORT_LOW}-${APP_WEB_PORT_HIGH} -n 1)
+	while [[ "$(netstat -ln | grep ':'"$PORT"'' | grep -c 'LISTEN')" -eq "1" || $usedport =~ $PORT ]]; do
+		PORT=$(shuf -i ${APP_WEB_PORT_LOW}-${APP_WEB_PORT_HIGH} -n 1)
+	done
+	echo "$PORT" >/install/$username.$APP_NAME.port
+
+	local passphrase passtext password
+	passphrase=$(cat /root/.ssh/local_user)
+	passtext=$(cat /root/.admin.info | cut -d: -f2)
+	# Keep the trailing newline in the base64 input; openssl fails to decrypt without it.
+	password=$(printf '%s\n' "${passtext}" | openssl enc -aes-128-ecb -pbkdf2 -a -d -pass "pass:${passphrase}" -nosalt)
+	if [[ -z ${password} ]]; then
+		_error "Could not read the dashboard admin password for ${APP_TITLE}."
+		exit 1
+	fi
+
+	mkdir -p "${data_dir}"
+	chown "${username}:${username}" -R "${data_dir}"
+
+	# The CLI prints the password it sets, so keep its output out of the shared log.
+	if ! sudo -u "${username}" -H /usr/local/bin/alist admin set --data "${data_dir}" -- "${password}" >/dev/null 2>&1; then
+		_error "${APP_TITLE} could not initialise its data directory."
+		exit 1
+	fi
+
+	if ! command -v jq >/dev/null 2>&1; then
+		_error "jq is required to configure ${APP_TITLE}."
+		exit 1
+	fi
+	if ! jq --arg site "/${APP_NAME}" --arg address "${APP_HOST}" --argjson port "${PORT}" \
+		'.site_url = $site | .scheme.address = $address | .scheme.http_port = $port' \
+		"${config_file}" >"${config_file}.tmp"; then
+		_error "${APP_TITLE} configuration could not be updated."
+		rm -f "${config_file}.tmp"
+		exit 1
+	fi
+	mv -f "${config_file}.tmp" "${config_file}"
+	chown "${username}:${username}" "${config_file}"
+
+	# Generate reverse proxy upstream
+	cat >/etc/nginx/conf.d/${APP_NAME}.conf <<EOF
+upstream ${APP_NAME} {
+  server ${APP_HOST}:${PORT};
+}
+EOF
+
+	cat >/etc/nginx/apps/${APP_NAME}.conf <<EOF
+location /${APP_NAME} {
+  return 301 /${APP_NAME}/;
+}
+
+location /${APP_NAME}/ {
+  client_max_body_size 0;
+$(bash /usr/local/bin/quickbox/system/auxiliary/qbNginxAuth proxy "/etc/htpasswd.d/htpasswd.${username}" "  ")
+  proxy_http_version 1.1;
+  proxy_set_header Host \$http_host;
+  proxy_set_header X-Real-IP \$remote_addr;
+  proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+  proxy_set_header X-Forwarded-Proto \$scheme;
+  proxy_set_header X-Forwarded-Host \$http_host;
+  proxy_request_buffering off;
+  proxy_buffering off;
+  proxy_read_timeout 3600s;
+  proxy_send_timeout 3600s;
+  proxy_pass http://${APP_NAME};
+}
+EOF
+
+	cat >/etc/systemd/system/${APP_SERVICE}@.service <<'EOF'
+[Unit]
+Description=AList
+After=network.target
+
+[Service]
+Type=simple
+User=%I
+WorkingDirectory=/home/%i
+ExecStart=/usr/local/bin/alist server --data /home/%i/.config/alist
+Restart=on-failure
+TimeoutStopSec=300
+
+[Install]
+WantedBy=multi-user.target
+EOF
+	if ! _execute "systemctl daemon-reload"; then
+		_error "Failed to reload systemd for ${APP_TITLE}."
+		exit 1
+	fi
+	if ! _execute "nginx -s reload"; then
+		_error "Failed to reload nginx for ${APP_TITLE}."
+		exit 1
+	fi
+	_success "${APP_TITLE} configured."
+}
+
+function _installAppLock() {
+	_info "Configuring ${APP_TITLE} lock..."
+	touch /install/${APP_LOCK}
+	_success "${APP_TITLE} lock configured."
+}
+
+function _installAppStart() {
+	_info "Starting ${APP_TITLE}..."
+	local username
+	username=$(cut -d: -f1 /root/.admin.info)
+	if ! _execute "systemctl enable ${APP_SERVICE}@${username}"; then
+		_error "Failed to enable ${APP_TITLE} service."
+		exit 1
+	fi
+	if ! _execute "systemctl start ${APP_SERVICE}@${username}"; then
+		_error "Failed to start ${APP_TITLE} service."
+		exit 1
+	fi
+	_success "${APP_TITLE} started."
+}
+
+################################################################################
+# OPT GENERATOR
+################################################################################
+if ! ARGS=$(getopt -a -o hl: -l help,log: -- "$@"); then
+	_usage
+	exit 1
+fi
+eval set -- "${ARGS}"
+while true; do
+	case "$1" in
+	-h | --help)
+		_usage
+		exit 0
+		;;
+	-l | --log)
+		OUTTO="$2"
+		shift
+		;;
+	--)
+		shift
+		break
+		;;
+	esac
+	shift
+done
+
+################################################################################
+# MAIN PROCESS
+################################################################################
+_lockCheck
+_setLock
+_installInfo
+_installApp
+_configureApp
+_installAppStart
+_installAppLock
+_lockCleanup

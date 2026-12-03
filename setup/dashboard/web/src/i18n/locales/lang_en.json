@@ -1,5 +1,6 @@
 {
   "AGREE": "I understand, do it!",
+  "ALIST": "AList is a file list program supporting multiple local and cloud storages with a web interface.",
   "APP_INSTALL_TXT": "Type this command to install a software",
   "APP_UNINSTALL_TXT": "Type this command to uninstall a software",
   "APP_UPGRADE_TXT": "Type this command to upgrade a software",
@@ -180,6 +181,7 @@
   "UNINSTALLING_TITLE": "Uninstalling",
   "UNINSTALLING_TXT_1": "Please wait while",
   "UNINSTALLING_TXT_2": "is being uninstalled from your system.",
+  "UNINSTALL_ALIST_TXT": "You are about to uninstall AList from your system.<br/><br/>This will completely remove all of your configuration, data and storage settings... this action is irreversible. <br/><br/>You may reinstall AList at any time, however, your storage and linked folder settings will be reset to default.",
   "UNINSTALL_AUTODL_TXT": "You are about to uninstall AutoDL-iRSSi from your system.<br/><br/>This will completely remove all of your configuration and shared folder settings... this action is irreversible. <br/><br/>You may reinstall AutoDL-iRSSi at any time, however, your storage path and linked folder settings will be reset to default.",
   "UNINSTALL_BTSYNC_TXT": "You are about to uninstall BitTorrent Sync from your system.<br/><br/>This will completely remove all of your configuration and shared folder settings... this action is irreversible. <br/><br/>You may reinstall BitTorrent Sync at any time, however, your storage path and linked folder settings will be reset to default.",
   "UNINSTALL_CIFS_TXT": "You are about to uninstall Samba Server from your system.<br/><br/>This will completely remove all of your configuration... this action is irreversible. <br/><br/>You may reinstall Samba Server at any time.",
