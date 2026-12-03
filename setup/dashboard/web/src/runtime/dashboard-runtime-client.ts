@@ -108,7 +108,7 @@ function setCommandConnection(connected: boolean) {
 }
 
 export function useCommandConnection() {
-    return useSyncExternalStore(subscribeToConnection, getCommandConnection);
+    return useSyncExternalStore(subscribeToConnection, getCommandConnection, getCommandConnection);
 }
 
 function notifyCommandConnection(key: "COMMAND_OFFLINE" | "COMMAND_OUTCOME_UNKNOWN") {
@@ -172,14 +172,24 @@ export function scheduleVisibilityInterval(visibleMs: number, hiddenMs: number, 
         }, delay);
     };
 
-    document.addEventListener("visibilitychange", () => {
+    const onVisibilityChange = () => {
         if (!document.hidden) {
             callback();
         }
         scheduleNext();
-    });
+    };
+
+    document.addEventListener("visibilitychange", onVisibilityChange);
 
     scheduleNext();
+
+    return () => {
+        if (timerId !== undefined) {
+            clearTimeout(timerId);
+            timerId = undefined;
+        }
+        document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
 }
 
 function afterPrerendering(callback: () => void) {

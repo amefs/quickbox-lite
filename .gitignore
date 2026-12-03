@@ -63,6 +63,9 @@ localazy.keys.json
 !setup/dashboard/web/dist/assets/
 
 __pycache__/
+.coverage
+coverage/
+coverage*.xml
 
 # Downloaded runtime packages
 packages/rutorrent/

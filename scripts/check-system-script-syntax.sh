@@ -1,43 +1,29 @@
 #!/usr/bin/env bash
-# Check the shell scripts used by Dashboard installation and updates.
+# Check syntax for all tracked shell scripts in the repository.
 set -euo pipefail
 
 repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 cd "${repo_root}"
 
-scripts=(
-	setup.sh
-	onekey.sh
-	packages/system/box
-	packages/system/qbUpdate
-	packages/system/update/qbUpdateDashboard
-	packages/system/update/qbUpdateRepo
-	packages/system/update/qbUpdateService
-	packages/system/theme/themeSelect-defaulted
-	packages/system/theme/themeSelect-smoked
-	packages/system/auxiliary/qbEnsureWsGateway
-	packages/system/auxiliary/qbNginxProxyMigrate
-	packages/system/auxiliary/qbNormalizeRepo
-	packages/system/auxiliary/qbWsHealthCheck
-	packages/system/auxiliary/qbEnsureNodejs
-	packages/system/auxiliary/qbBackupPrune
-	packages/system/update/qbUpdateBackup
-	packages/system/update/qbUpdateTimer
-	packages/system/update/qbUpdateStep
-	packages/system/update/qbUpdateLib
-	packages/system/update/qbUpdateFixLib
-	packages/system/update/qbUpdateRevert
-	packages/system/auxiliary/qbEnsureSudoers
-	packages/system/auxiliary/qbNginxAuth
-	packages/system/auxiliary/qbAbortTask
-	scripts/check-system-script-syntax.sh
-)
+checked=0
+while IFS= read -r -d '' path; do
+	[[ -f "${path}" ]] || continue
+	if [[ "${path}" == *.sh ]]; then
+		bash -n "${path}"
+		checked=$((checked + 1))
+		continue
+	fi
+	first_line=''
+	IFS= read -r first_line < "${path}" || true
+	if [[ "${first_line}" =~ ^#![[:space:]]*(/usr/bin/env[[:space:]]+(ba)?sh|/(usr/)?bin/(ba)?sh)([[:space:]]|$) ]]; then
+		bash -n "${path}"
+		checked=$((checked + 1))
+	fi
+done < <(git ls-files -z)
 
-for fix in packages/system/update/fixes/*.sh; do
-	[[ -f "${fix}" ]] && scripts+=("${fix}")
-done
+if [[ "${checked}" -eq 0 ]]; then
+	echo 'No tracked shell scripts found.' >&2
+	exit 1
+fi
 
-for script in "${scripts[@]}"; do
-	bash -n "${script}"
-done
-printf 'Syntax checks passed for %s scripts\n' "${#scripts[@]}"
+printf 'Syntax checks passed for %s scripts\n' "${checked}"

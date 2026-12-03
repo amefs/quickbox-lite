@@ -723,7 +723,7 @@ function download_folder() {
         [[ -d "${folder_name}" ]] && rm -rf "${folder_name}"
         [[ "${1}" == 'libtorrent' && -d "${folder_inc}" ]] && rm -rf "${folder_inc}"
         if [[ "${info_verbose}" = 'yes' ]]; then
-            _cmd git clone --no-tags --single-branch --branch "${!github_tag}" --shallow-submodules --recurse-submodules -j"$(nproc)" --depth 1 "${url_github}" "${folder_name}" |& tee -a "${qb_install_dir}/logs/${app_name}.log.txt"
+            _cmd git clone --no-tags --single-branch --branch "${!github_tag}" --shallow-submodules --recurse-submodules -j"$(nproc)" --depth 1 "${url_github}" "${folder_name}" 2>&1 | tee -a "${qb_install_dir}/logs/${app_name}.log.txt"
         else
             echo "cloning $(basename ${folder_name})"
             _cmd git clone --no-tags --single-branch --branch "${!github_tag}" --shallow-submodules --recurse-submodules -j"$(nproc)" --depth 1 "${url_github}" "${folder_name}" >> "${qb_install_dir}/logs/${app_name}.log.txt" 2>&1 & spinner $!
@@ -913,9 +913,9 @@ function _build() {
         download_file "${app_name}" "${!app_url}"
         #
         if [[ "${info_verbose}" = 'yes' ]]; then
-            ./configure --prefix="${qb_install_dir}" |& tee -a "${qb_install_dir}/logs/${app_name}.log.txt"
-            make -j"$(nproc)" CXXFLAGS="${CXXFLAGS}" CPPFLAGS="${CPPFLAGS}" LDFLAGS="${LDFLAGS}" |& tee -a "${qb_install_dir}/logs/${app_name}.log.txt"
-            make install |& tee -a "${qb_install_dir}/logs/${app_name}.log.txt"
+            ./configure --prefix="${qb_install_dir}" 2>&1 | tee -a "${qb_install_dir}/logs/${app_name}.log.txt"
+            make -j"$(nproc)" CXXFLAGS="${CXXFLAGS}" CPPFLAGS="${CPPFLAGS}" LDFLAGS="${LDFLAGS}" 2>&1 | tee -a "${qb_install_dir}/logs/${app_name}.log.txt"
+            make install 2>&1 | tee -a "${qb_install_dir}/logs/${app_name}.log.txt"
         else
             echo "configuring ${app_name} ... "
             ./configure --prefix="${qb_install_dir}" >> "${qb_install_dir}/logs/${app_name}.log.txt" 2>&1 & spinner $!
@@ -942,9 +942,9 @@ function _build() {
         download_file "${app_name}" "${!app_url}"
         #
         if [[ "${info_verbose}" = 'yes' ]]; then
-            ./configure --prefix="$qb_install_dir" |& tee "${qb_install_dir}/logs/${app_name}.log.txt"
-            make -j"$(nproc)" CXXFLAGS="${CXXFLAGS}" CPPFLAGS="${CPPFLAGS}" LDFLAGS="${LDFLAGS}" |& tee -a "${qb_install_dir}/logs/${app_name}.log.txt"
-            make install |& tee -a "${qb_install_dir}/logs/${app_name}.log.txt"
+            ./configure --prefix="$qb_install_dir" 2>&1 | tee "${qb_install_dir}/logs/${app_name}.log.txt"
+            make -j"$(nproc)" CXXFLAGS="${CXXFLAGS}" CPPFLAGS="${CPPFLAGS}" LDFLAGS="${LDFLAGS}" 2>&1 | tee -a "${qb_install_dir}/logs/${app_name}.log.txt"
+            make install 2>&1 | tee -a "${qb_install_dir}/logs/${app_name}.log.txt"
         else
             echo "configuring ${app_name} ... "
             ./configure --prefix="$qb_install_dir" >> "${qb_install_dir}/logs/${app_name}.log.txt" 2>&1 & spinner $!
@@ -973,9 +973,9 @@ function _build() {
         mkdir -p build
         _cd "${app_dir}/build"
         if [[ "${info_verbose}" = 'yes' ]]; then
-            "${app_dir}/configure" --prefix="${qb_install_dir}" --enable-static-nss |& tee "${qb_install_dir}/logs/${app_name}.log.txt"
-            make -j"$(nproc)" |& tee -a "${qb_install_dir}/logs/$app_name.log.txt"
-            make install |& tee -a "${qb_install_dir}/logs/${app_name}.log.txt"
+            "${app_dir}/configure" --prefix="${qb_install_dir}" --enable-static-nss 2>&1 | tee "${qb_install_dir}/logs/${app_name}.log.txt"
+            make -j"$(nproc)" 2>&1 | tee -a "${qb_install_dir}/logs/$app_name.log.txt"
+            make install 2>&1 | tee -a "${qb_install_dir}/logs/${app_name}.log.txt"
         else
             echo "configuring ${app_name} ... "
             "${app_dir}/configure" --prefix="${qb_install_dir}" --enable-static-nss >> "${qb_install_dir}/logs/${app_name}.log.txt" 2>&1 & spinner $!
@@ -1002,9 +1002,9 @@ function _build() {
         download_file "${app_name}" "${!app_url}"
         #
         if [[ "${info_verbose}" = 'yes' ]]; then
-            ./configure --prefix="${qb_install_dir}" --static |& tee "${qb_install_dir}/logs/${app_name}.log.txt"
-            make -j"$(nproc)" CXXFLAGS="${CXXFLAGS}" CPPFLAGS="${CPPFLAGS}" LDFLAGS="${LDFLAGS}" |& tee -a "${qb_install_dir}/logs/${app_name}.log.txt"
-            make install |& tee -a "${qb_install_dir}/logs/${app_name}.log.txt"
+            ./configure --prefix="${qb_install_dir}" --static 2>&1 | tee "${qb_install_dir}/logs/${app_name}.log.txt"
+            make -j"$(nproc)" CXXFLAGS="${CXXFLAGS}" CPPFLAGS="${CPPFLAGS}" LDFLAGS="${LDFLAGS}" 2>&1 | tee -a "${qb_install_dir}/logs/${app_name}.log.txt"
+            make install 2>&1 | tee -a "${qb_install_dir}/logs/${app_name}.log.txt"
         else
             echo "configuring ${app_name} ... "
             ./configure --prefix="${qb_install_dir}" --static >> "${qb_install_dir}/logs/${app_name}.log.txt" 2>&1 & spinner $!
@@ -1031,9 +1031,9 @@ function _build() {
         download_file "${app_name}" "${!app_url}" "/source"
         #
         if [[ "${info_verbose}" = 'yes' ]]; then
-            ./configure --prefix="${qb_install_dir}" --disable-shared --enable-static CXXFLAGS="${CXXFLAGS}" CPPFLAGS="${CPPFLAGS}" LDFLAGS="${LDFLAGS}" |& tee "${qb_install_dir}/logs/${app_name}.log.txt"
-            make -j"$(nproc)" |& tee -a "${qb_install_dir}/logs/${app_name}.log.txt"
-            make install |& tee -a "${qb_install_dir}/logs/${app_name}.log.txt"
+            ./configure --prefix="${qb_install_dir}" --disable-shared --enable-static CXXFLAGS="${CXXFLAGS}" CPPFLAGS="${CPPFLAGS}" LDFLAGS="${LDFLAGS}" 2>&1 | tee "${qb_install_dir}/logs/${app_name}.log.txt"
+            make -j"$(nproc)" 2>&1 | tee -a "${qb_install_dir}/logs/${app_name}.log.txt"
+            make install 2>&1 | tee -a "${qb_install_dir}/logs/${app_name}.log.txt"
         else
             echo "configuring ${app_name} ... "
             ./configure --prefix="${qb_install_dir}" --disable-shared --enable-static CXXFLAGS="${CXXFLAGS}" CPPFLAGS="${CPPFLAGS}" LDFLAGS="${LDFLAGS}" >> "${qb_install_dir}/logs/${app_name}.log.txt" 2>&1 & spinner $!
@@ -1060,9 +1060,9 @@ function _build() {
         download_file "${app_name}" "${!app_url}"
         #
         if [[ "${info_verbose}" = 'yes' ]]; then
-            ./config --prefix="${qb_install_dir}" threads no-shared no-dso no-comp CXXFLAGS="${CXXFLAGS}" CPPFLAGS="${CPPFLAGS}" LDFLAGS="${LDFLAGS}" |& tee "${qb_install_dir}/logs/${app_name}.log.txt"
-            make -j"$(nproc)" |& tee -a "${qb_install_dir}/logs/${app_name}.log.txt"
-            make install_sw install_ssldirs |& tee -a "${qb_install_dir}/logs/${app_name}.log.txt"
+            ./config --prefix="${qb_install_dir}" threads no-shared no-dso no-comp CXXFLAGS="${CXXFLAGS}" CPPFLAGS="${CPPFLAGS}" LDFLAGS="${LDFLAGS}" 2>&1 | tee "${qb_install_dir}/logs/${app_name}.log.txt"
+            make -j"$(nproc)" 2>&1 | tee -a "${qb_install_dir}/logs/${app_name}.log.txt"
+            make install_sw install_ssldirs 2>&1 | tee -a "${qb_install_dir}/logs/${app_name}.log.txt"
         else
             echo "configuring ${app_name} ... "
             ./config --prefix="${qb_install_dir}" threads no-shared no-dso no-comp CXXFLAGS="${CXXFLAGS}" CPPFLAGS="${CPPFLAGS}" LDFLAGS="${LDFLAGS}" >> "${qb_install_dir}/logs/${app_name}.log.txt" 2>&1 & spinner $!
@@ -1100,7 +1100,7 @@ function _build() {
         fi
         #
         if [[ "${info_verbose}" = 'yes' ]]; then
-            "${qb_install_dir}/boost/bootstrap.sh" |& tee "${qb_install_dir}/logs/${app_name}.log.txt"
+            "${qb_install_dir}/boost/bootstrap.sh" 2>&1 | tee "${qb_install_dir}/logs/${app_name}.log.txt"
         else
             echo "${app_name} bootstrap ... "
             "${qb_install_dir}/boost/bootstrap.sh" >> "${qb_install_dir}/logs/${app_name}.log.txt" 2>&1 & spinner $!
@@ -1129,7 +1129,7 @@ function _build() {
             BOOST_BUILD_PATH="${qb_install_dir}/boost"
             #
             if [[ "${info_verbose}" = 'yes' ]]; then
-                "${qb_install_dir}/boost/b2" -j"$(nproc)" address-model="$(getconf LONG_BIT)" "${lt_debug}" optimization=speed cxxstd=${cstandard} dht=on encryption=on crypto=openssl i2p=on extensions=on variant=release threading=multi link=static boost-link=static cxxflags="${CXXFLAGS}" cflags="${CPPFLAGS}" linkflags="${LDFLAGS}" install --prefix="${qb_install_dir}" |& tee "${qb_install_dir}/logs/${app_name}.log.txt"
+                "${qb_install_dir}/boost/b2" -j"$(nproc)" address-model="$(getconf LONG_BIT)" "${lt_debug}" optimization=speed cxxstd=${cstandard} dht=on encryption=on crypto=openssl i2p=on extensions=on variant=release threading=multi link=static boost-link=static cxxflags="${CXXFLAGS}" cflags="${CPPFLAGS}" linkflags="${LDFLAGS}" install --prefix="${qb_install_dir}" 2>&1 | tee "${qb_install_dir}/logs/${app_name}.log.txt"
             else
                 echo "compiling ${app_name} ... "
                 "${qb_install_dir}/boost/b2" -j"$(nproc)" address-model="$(getconf LONG_BIT)" "${lt_debug}" optimization=speed cxxstd=${cstandard} dht=on encryption=on crypto=openssl i2p=on extensions=on variant=release threading=multi link=static boost-link=static cxxflags="${CXXFLAGS}" cflags="${CPPFLAGS}" linkflags="${LDFLAGS}" install --prefix="${qb_install_dir}" >> "${qb_install_dir}/logs/${app_name}.log.txt" 2>&1 & spinner $!
@@ -1153,9 +1153,9 @@ function _build() {
         [[ "${qb_skip_icu}" = 'no' ]] && icu='-icu' || icu='-no-icu'
         #
         if [[ "${info_verbose}" = 'yes' ]]; then
-            ./configure -prefix "${qb_install_dir}" "${icu}" -opensource -confirm-license -release -openssl-linked -static -c++std ${standard} -qt-pcre -no-iconv -no-feature-glib -no-feature-opengl -no-feature-dbus -no-feature-gui -no-feature-widgets -no-feature-testlib -no-compile-examples -I "${include_dir}" -L "${lib_dir}" QMAKE_LFLAGS="${LDFLAGS}" |& tee "${qb_install_dir}/logs/${app_name}.log.txt"
-            make -j"$(nproc)" |& tee -a "${qb_install_dir}/logs/${app_name}.log.txt"
-            make install |& tee -a "${qb_install_dir}/logs/${app_name}.log.txt"
+            ./configure -prefix "${qb_install_dir}" "${icu}" -opensource -confirm-license -release -openssl-linked -static -c++std ${standard} -qt-pcre -no-iconv -no-feature-glib -no-feature-opengl -no-feature-dbus -no-feature-gui -no-feature-widgets -no-feature-testlib -no-compile-examples -I "${include_dir}" -L "${lib_dir}" QMAKE_LFLAGS="${LDFLAGS}" 2>&1 | tee "${qb_install_dir}/logs/${app_name}.log.txt"
+            make -j"$(nproc)" 2>&1 | tee -a "${qb_install_dir}/logs/${app_name}.log.txt"
+            make install 2>&1 | tee -a "${qb_install_dir}/logs/${app_name}.log.txt"
         else
             echo "configuring ${app_name} ... "
             ./configure -prefix "${qb_install_dir}" "${icu}" -opensource -confirm-license -release -openssl-linked -static -c++std ${standard} -qt-pcre -no-iconv -no-feature-glib -no-feature-opengl -no-feature-dbus -no-feature-gui -no-feature-widgets -no-feature-testlib -no-compile-examples -I "${include_dir}" -L "${lib_dir}" QMAKE_LFLAGS="${LDFLAGS}" >> "${qb_install_dir}/logs/${app_name}.log.txt" 2>&1 & spinner $!
@@ -1182,11 +1182,11 @@ function _build() {
         download_folder "${app_name}" "${!app_github_url}"
         if [[ "${info_verbose}" = 'yes' ]]; then
             #
-            "${qb_install_dir}/bin/qmake" -set prefix "${qb_install_dir}" |& tee "${qb_install_dir}/logs/${app_name}.log.txt"
+            "${qb_install_dir}/bin/qmake" -set prefix "${qb_install_dir}" 2>&1 | tee "${qb_install_dir}/logs/${app_name}.log.txt"
             #
-            "${qb_install_dir}/bin/qmake" QMAKE_CXXFLAGS="-static" QMAKE_LFLAGS="-static" |& tee -a "${qb_install_dir}/logs/${app_name}.log.txt"
-            make -j"$(nproc)" |& tee -a "${qb_install_dir}/logs/${app_name}.log.txt"
-            make install |& tee -a "${qb_install_dir}/logs/${app_name}.log.txt"
+            "${qb_install_dir}/bin/qmake" QMAKE_CXXFLAGS="-static" QMAKE_LFLAGS="-static" 2>&1 | tee -a "${qb_install_dir}/logs/${app_name}.log.txt"
+            make -j"$(nproc)" 2>&1 | tee -a "${qb_install_dir}/logs/${app_name}.log.txt"
+            make install 2>&1 | tee -a "${qb_install_dir}/logs/${app_name}.log.txt"
         else
             #
             echo "configuring ${app_name} path ... "
@@ -1224,11 +1224,11 @@ function _build() {
             #
             export PKG_CONFIG_PATH="${lib_dir}/pkgconfig/"
             if [[ "${info_verbose}" = 'yes' ]]; then
-                ./bootstrap.sh |& tee "${qb_install_dir}/logs/${app_name}.log.txt"
-                ./configure --prefix="${qb_install_dir}" "${qb_debug}" --disable-gui --with-boost="${qb_install_dir}/boost" --with-boost-libdir="${lib_dir}" openssl_CFLAGS="${include_dir}" openssl_LIBS="${lib_dir}" CXXFLAGS="${CXXFLAGS} -I${qb_install_dir}/boost" CPPFLAGS="${CPPFLAGS}" LDFLAGS="${LDFLAGS} -l:libboost_system.a" openssl_CFLAGS="-I${include_dir}" openssl_LIBS="-L${lib_dir} -l:libcrypto.a -l:libssl.a" libtorrent_CFLAGS="-I${include_dir}" libtorrent_LIBS="-L${lib_dir} -l:libtorrent.a" zlib_CFLAGS="-I${include_dir}" zlib_LIBS="-L${lib_dir} -l:libz.a" QT_QMAKE="${qb_install_dir}/bin" |& tee -a "${qb_install_dir}/logs/${app_name}.log.txt"
+                ./bootstrap.sh 2>&1 | tee "${qb_install_dir}/logs/${app_name}.log.txt"
+                ./configure --prefix="${qb_install_dir}" "${qb_debug}" --disable-gui --with-boost="${qb_install_dir}/boost" --with-boost-libdir="${lib_dir}" openssl_CFLAGS="${include_dir}" openssl_LIBS="${lib_dir}" CXXFLAGS="${CXXFLAGS} -I${qb_install_dir}/boost" CPPFLAGS="${CPPFLAGS}" LDFLAGS="${LDFLAGS} -l:libboost_system.a" openssl_CFLAGS="-I${include_dir}" openssl_LIBS="-L${lib_dir} -l:libcrypto.a -l:libssl.a" libtorrent_CFLAGS="-I${include_dir}" libtorrent_LIBS="-L${lib_dir} -l:libtorrent.a" zlib_CFLAGS="-I${include_dir}" zlib_LIBS="-L${lib_dir} -l:libz.a" QT_QMAKE="${qb_install_dir}/bin" 2>&1 | tee -a "${qb_install_dir}/logs/${app_name}.log.txt"
                 #
-                make -j"$(nproc)" |& tee -a "${qb_install_dir}/logs/${app_name}.log.txt"
-                make install |& tee -a "${qb_install_dir}/logs/${app_name}.log.txt"
+                make -j"$(nproc)" 2>&1 | tee -a "${qb_install_dir}/logs/${app_name}.log.txt"
+                make install 2>&1 | tee -a "${qb_install_dir}/logs/${app_name}.log.txt"
             else
                 echo "initialing ${app_name} ... "
                 ./bootstrap.sh >> "${qb_install_dir}/logs/${app_name}.log.txt" 2>&1 & spinner $!
