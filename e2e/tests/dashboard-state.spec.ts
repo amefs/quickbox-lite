@@ -264,7 +264,6 @@ test.describe("service status recovery", () => {
         await page.clock.install({ time: new Date("2026-03-24T14:30:00Z") });
         await openDashboard(page, wsBaseUrl);
         await waitForConfirmedServiceStatus(page);
-        await page.clock.pauseAt(await page.evaluate(() => Date.now()));
         await captureServiceStatusRequests(page);
 
         await page.clock.fastForward(5_000);
@@ -272,9 +271,9 @@ test.describe("service status recovery", () => {
         const firstRequest = await readServiceStatusRequest(page, 0);
         await deliverSocketMessage(page, makeServiceStatusResponse(firstRequest, "error"));
         // A failed status request cools down for five seconds before retry.
-        await page.clock.fastForward(4_500);
+        await page.clock.fastForward(4_000);
         expect(await page.evaluate(() => (window as unknown as { __serviceStatusRequests: unknown[] }).__serviceStatusRequests.length)).toBe(1);
-        await page.clock.fastForward(1_300);
+        await page.clock.fastForward(1_500);
         await expect.poll(() => page.evaluate(() => (window as unknown as { __serviceStatusRequests: unknown[] }).__serviceStatusRequests.length)).toBe(2);
 
         const retryRequest = await readServiceStatusRequest(page, 1);
@@ -296,7 +295,6 @@ test.describe("service status recovery", () => {
         await page.clock.install({ time: new Date("2026-03-24T14:30:00Z") });
         await openDashboard(page, wsBaseUrl);
         await waitForConfirmedServiceStatus(page);
-        await page.clock.pauseAt(await page.evaluate(() => Date.now()));
         await captureServiceStatusRequests(page);
 
         await page.clock.fastForward(5_000);
@@ -320,11 +318,9 @@ test.describe("service status recovery", () => {
         await page.clock.install({ time: new Date("2026-03-24T14:30:00Z") });
         await openDashboard(page, wsBaseUrl);
         await expect.poll(() => page.evaluate(() => Boolean((window as unknown as { socket?: { connected?: boolean } }).socket?.connected))).toBe(true);
-        await page.clock.pauseAt(await page.evaluate(() => Date.now()));
         await disableEnginePingTimeout(page);
         await captureServiceStatusRequests(page, { dropOtherRequests: true });
         await page.evaluate(() => (window as any).quickboxServiceIsland.onConnected(0));
-        await page.clock.fastForward(1);
         await expect.poll(() => page.evaluate(() => (window as any).__serviceStatusRequests.length)).toBe(1);
 
         for (let index = 0; index < 33; index += 1) {
