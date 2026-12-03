@@ -297,6 +297,7 @@ function _managedUpdatePaths() {
 		/etc/skel/.bashrc \
 		/etc/skel/.bash_logout \
 		/etc/skel/.profile \
+		/etc/nginx/apps/authelia-auth.conf \
 		/etc/nginx/apps/dashboard.conf \
 		/etc/nginx/snippets/proxy.conf \
 		/etc/nginx/snippets/quickbox-ws-gateway.conf \

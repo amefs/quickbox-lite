@@ -306,7 +306,7 @@ _updateNodeRuntime
                 )
                 source += """
 _errorcolor() { :; }; _defaultcolor() { :; }
-_fix_nginx_app_include() { :; }
+_applyUpdateFixes() { :; }
 _execute() { $1 >>"$OUTTO" 2>&1; }
 _error() { :; }
 _info() { :; }

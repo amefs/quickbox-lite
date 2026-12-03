@@ -35,34 +35,10 @@ function _download_latest_ttyd() {
 	fi
 }
 
-function _fix_nginx_app_include() {
-	local nginx_default="/etc/nginx/sites-enabled/default"
-	if [[ ! -f "${nginx_default}" ]]; then
-		return 0
-	fi
-	if (grep -Eq '^[[:space:]]*include[[:space:]]+/etc/nginx/apps/\*;' < "${nginx_default}"); then
-		_info "Updating Nginx app include pattern..."
-		local backup
-		backup=$(mktemp) || return 1
-		cp -p "${nginx_default}" "${backup}" || { rm -f "${backup}"; return 1; }
-		sed -i 's#^\([[:space:]]*include[[:space:]]\+\)/etc/nginx/apps/\*;#\1/etc/nginx/apps/*.conf;#' "${nginx_default}" || { cp -p "${backup}" "${nginx_default}"; rm -f "${backup}"; return 1; }
-		if ! _execute "nginx -t" || ! _execute "nginx -s reload"; then
-			cp -p "${backup}" "${nginx_default}" || return 1
-			rm -f "${backup}"
-			_execute "nginx -t" && _execute "nginx -s reload" || return 1
-			return 1
-		fi
-		rm -f "${backup}"
-		_success "Nginx app include pattern updated"
-	fi
-}
-
-# The system runtime the dashboard runs on.
-#
-# The dashboard is checked after the switch, not here, so `QB_SKIP_NODE=1` only
-# decides whether this stage may change the host: the operator keeps whatever
-# Node.js is already installed, and an unsupported one surfaces as a failed
-# dashboard health check with the previous tree restored.
+# Run ordered, idempotent historical fix scripts from fixes/*.sh.
+# Each script runs in an isolated subshell via _qbRunHelper: non-zero aborts
+# the update and triggers config rollback, so every modified host file must
+# be listed in qbUpdate:_managedUpdatePaths.
 function _applyUpdateFixes() {
 	local fix_dir="${_qb_lib_dir}/fixes"
 	local fix
@@ -73,6 +49,13 @@ function _applyUpdateFixes() {
 	done
 	return 0
 }
+
+# The system runtime the dashboard runs on.
+#
+# The dashboard is checked after the switch, not here, so `QB_SKIP_NODE=1` only
+# decides whether this stage may change the host: the operator keeps whatever
+# Node.js is already installed, and an unsupported one surfaces as a failed
+# dashboard health check with the previous tree restored.
 
 function _updateNodeRuntime() {
 	if [[ ${QB_SKIP_NODE:-0} -eq 1 ]]; then
@@ -112,9 +95,6 @@ function _updateservice() {
 	fi
 	_qbReportLap "sudoers policy" "${lap}"
 	lap=$(_qbNowMs)
-	_fix_nginx_app_include || return 1
-	_qbReportLap "nginx app include" "${lap}"
-	lap=$(_qbNowMs)
 	_applyUpdateFixes || return 1
 	_qbReportLap "update fixes" "${lap}"
 	# Refresh the system runtime even when Node.js 24 is already installed.
@@ -125,34 +105,8 @@ function _updateservice() {
 	_qbReportLap "Node.js 24" "${lap}"
 	lap=$(_qbNowMs)
 	_qbDetail "Dashboard dependency activation is deferred to the staged dashboard update"
-	# Update flexget nginx reverse proxy
-	username=$(cat /root/.admin.info | cut -d: -f1)
-	if [[ -f /etc/nginx/apps/${username}.flexget.conf ]]; then
-		if (! grep -c 'location /flexget' < /etc/nginx/apps/${username}.flexget.conf > /dev/null); then
-			_info "Reconfig FlexGet reverse proxy..."
-			sed -i "s/location \/${username}.flexget\//location \/flexget\//g" /etc/nginx/apps/${username}.flexget.conf
-			_success "FlexGet reverse proxy updated..."
-		fi
-	fi
-	if [[ -f /install/.lecert.lock ]]; then
-		if [[ ! -f /install/domain.info ]]; then
-			cat /etc/nginx/sites-enabled/default | grep server_name | head -n 1 | tr -s ' ' | cut -d ' ' -f 3 | sed -e "s/;//" >> /install/domain.info
-		fi
-	fi
-	if ( grep -c '/install/domain.info' < /etc/profile > /dev/null); then
-		sed -i '/echo " Welcome Back !"/,7d' /etc/profile
-		# Install screenfetch command
-		if [[ $(dpkg -s screenfetch 2> /dev/null | grep -cow '^Status: install ok installed$') -eq '0' ]]; then
-			DEBIAN_FRONTEND=noninteractive apt-get -yqq -o Dpkg::Options::="--force-confdef" -o Dpkg::Options::="--force-confold" update >>"${OUTTO}" 2>&1
-			DEBIAN_FRONTEND=noninteractive apt-get -y install screenfetch --allow-unauthenticated >>"${OUTTO}" 2>&1 || { local dependError=1; }
-		fi
-		chmod -x /etc/update-motd.d/*
-		\cp -f ${local_setup_template}motd/01-custom /etc/update-motd.d/01-custom
-		chmod +x /etc/update-motd.d/01-custom
-	else
-		\cp -f ${local_setup_template}motd/01-custom /etc/update-motd.d/01-custom
-		chmod +x /etc/update-motd.d/01-custom
-	fi
+	\cp -f ${local_setup_template}motd/01-custom /etc/update-motd.d/01-custom
+	chmod +x /etc/update-motd.d/01-custom
 	# Install at command
 	if [[ $(dpkg -s at 2> /dev/null | grep -cow '^Status: install ok installed$') -eq '0' ]]; then
 		DEBIAN_FRONTEND=noninteractive apt-get -yqq -o Dpkg::Options::="--force-confdef" -o Dpkg::Options::="--force-confold" update >>"${OUTTO}" 2>&1
@@ -166,6 +120,7 @@ function _updateservice() {
 	# The ttyd block talks to the GitHub API, which is the part of this stage
 	# most likely to be slow on a restricted network.
 	lap=$(_qbNowMs)
+	username=$(cut -d: -f1 </root/.admin.info)
 	if [[ ! -f /etc/systemd/system/ttyd.service ]]; then
 		_info "replace shellinabox with ttyd"
 		# stop shellinabox
