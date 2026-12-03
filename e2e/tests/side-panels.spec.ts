@@ -4,10 +4,9 @@
 // narrow even on a desktop viewport; the panels must wrap instead of
 // clipping the mount point and disk metrics.
 
-import { test, expect, type Page } from "@playwright/test";
 import path from "node:path";
 
-import { resetMockProfile, setMockProfile } from "./support/helpers";
+import { test, expect, type Page, resetMockProfile, setMockProfile } from "./support/helpers";
 
 test.beforeEach(async ({ page }) => {
     await resetMockProfile(page);

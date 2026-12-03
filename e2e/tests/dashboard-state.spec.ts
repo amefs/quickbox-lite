@@ -6,9 +6,7 @@
 // through the real socket "message" handler, so the assertions cover the actual
 // replacement path.
 
-import { test, expect, type Page } from "@playwright/test";
-
-import { WS_BASE_URL, resetMockProfile } from "./support/helpers";
+import { test, expect, type Page, resetMockProfile } from "./support/helpers";
 
 test.beforeEach(async ({ page }) => {
     await resetMockProfile(page);
@@ -126,8 +124,11 @@ async function deliverSocketMessage(page: Page, payload: unknown): Promise<numbe
     }, payload);
 }
 
-async function captureServiceStatusRequests(page: Page): Promise<void> {
-    await page.evaluate(() => {
+async function captureServiceStatusRequests(
+    page: Page,
+    options?: { dropOtherRequests?: boolean },
+): Promise<void> {
+    await page.evaluate((dropOtherRequests) => {
         const win = window as unknown as {
             socket: { send: (payload: unknown) => unknown };
             __serviceStatusRequests: ServiceStatusRequestFixture[];
@@ -141,8 +142,31 @@ async function captureServiceStatusRequests(page: Page): Promise<void> {
                 win.__serviceStatusRequests.push(payload as ServiceStatusRequestFixture);
                 return socket;
             }
+            if (dropOtherRequests) {
+                return socket;
+            }
             return send(payload);
         };
+    }, options?.dropOtherRequests ?? false);
+}
+
+async function disableEnginePingTimeout(page: Page): Promise<void> {
+    await page.evaluate(() => {
+        const engine = (window as unknown as {
+            socket?: {
+                io?: {
+                    engine?: {
+                        _pingTimeoutTimer?: ReturnType<typeof setTimeout>;
+                        clearTimeoutFn?: (timer: ReturnType<typeof setTimeout> | undefined) => void;
+                        _resetPingTimeout?: () => void;
+                    };
+                };
+            };
+        }).socket?.io?.engine;
+        if (engine) {
+            engine.clearTimeoutFn?.(engine._pingTimeoutTimer);
+            engine._resetPingTimeout = () => {};
+        }
     });
 }
 
@@ -218,9 +242,9 @@ function makeServiceStatusResponse(
     };
 }
 
-async function openDashboard(page: Page): Promise<void> {
-    const separator = WS_BASE_URL.includes("?") ? "&" : "?";
-    await page.goto(`${WS_BASE_URL}${separator}pushMode=poll`);
+async function openDashboard(page: Page, wsBaseUrl: string): Promise<void> {
+    const separator = wsBaseUrl.includes("?") ? "&" : "?";
+    await page.goto(`${wsBaseUrl}${separator}pushMode=poll`);
     await expect.poll(async () => isPackageTableReady(page), { timeout: 60000 }).toBe(true);
 }
 
@@ -236,18 +260,21 @@ async function waitForConfirmedServiceStatus(page: Page): Promise<void> {
 test.describe("service status recovery", () => {
     test.setTimeout(45000);
 
-    test("backs off across periodic polls and lets reconnect trigger an immediate request", async ({ page }) => {
-        await openDashboard(page);
+    test("backs off across periodic polls and lets reconnect trigger an immediate request", async ({ page, wsBaseUrl }) => {
+        await page.clock.install({ time: new Date("2026-03-24T14:30:00Z") });
+        await openDashboard(page, wsBaseUrl);
         await waitForConfirmedServiceStatus(page);
         await captureServiceStatusRequests(page);
 
-        await expect.poll(() => page.evaluate(() => (window as unknown as { __serviceStatusRequests: unknown[] }).__serviceStatusRequests.length), { timeout: 12000 }).toBe(1);
+        await page.clock.fastForward(5_000);
+        await expect.poll(() => page.evaluate(() => (window as unknown as { __serviceStatusRequests: unknown[] }).__serviceStatusRequests.length)).toBe(1);
         const firstRequest = await readServiceStatusRequest(page, 0);
-        const firstFailureAt = Date.now();
         await deliverSocketMessage(page, makeServiceStatusResponse(firstRequest, "error"));
         // A failed status request cools down for five seconds before retry.
-        await expect.poll(() => page.evaluate(() => (window as unknown as { __serviceStatusRequests: unknown[] }).__serviceStatusRequests.length), { timeout: 12000 }).toBe(2);
-        expect(Date.now() - firstFailureAt).toBeGreaterThanOrEqual(4500);
+        await page.clock.fastForward(4_000);
+        expect(await page.evaluate(() => (window as unknown as { __serviceStatusRequests: unknown[] }).__serviceStatusRequests.length)).toBe(1);
+        await page.clock.fastForward(1_500);
+        await expect.poll(() => page.evaluate(() => (window as unknown as { __serviceStatusRequests: unknown[] }).__serviceStatusRequests.length)).toBe(2);
 
         const retryRequest = await readServiceStatusRequest(page, 1);
         await deliverSocketMessage(page, makeServiceStatusResponse(retryRequest, "error"));
@@ -258,18 +285,20 @@ test.describe("service status recovery", () => {
                 if (typeof listener === "function") (listener as () => void)();
             }
         });
-        const reconnectAt = Date.now();
-        await expect.poll(() => page.evaluate(() => (window as unknown as { __serviceStatusRequests: unknown[] }).__serviceStatusRequests.length), { timeout: 4500 }).toBe(3);
-        expect(Date.now() - reconnectAt).toBeLessThan(4500);
+        await page.clock.fastForward(500);
+        await expect.poll(() => page.evaluate(() => (window as unknown as { __serviceStatusRequests: unknown[] }).__serviceStatusRequests.length)).toBe(3);
         await deliverSocketMessage(page, makeServiceStatusResponse(await readServiceStatusRequest(page, 2), "success"));
         await expect(page.locator("#appstat_rtorrent .badge-service-stale")).toHaveCount(0);
     });
 
-    test("marks badges stale on transport failure, rejects late replies and accepts recovery", async ({ page }) => {
-        await openDashboard(page);
+    test("marks badges stale on transport failure, rejects late replies and accepts recovery", async ({ page, wsBaseUrl }) => {
+        await page.clock.install({ time: new Date("2026-03-24T14:30:00Z") });
+        await openDashboard(page, wsBaseUrl);
         await waitForConfirmedServiceStatus(page);
         await captureServiceStatusRequests(page);
-        await expect.poll(() => page.evaluate(() => (window as unknown as { __serviceStatusRequests: unknown[] }).__serviceStatusRequests.length), { timeout: 12000 }).toBe(1);
+
+        await page.clock.fastForward(5_000);
+        await expect.poll(() => page.evaluate(() => (window as unknown as { __serviceStatusRequests: unknown[] }).__serviceStatusRequests.length)).toBe(1);
         const failedRequest = await readServiceStatusRequest(page, 0);
         await deliverSocketMessage(page, makeServiceStatusResponse(failedRequest, "error"));
         await expect(page.locator("#appstat_rtorrent .badge-service-stale").first()).toBeVisible();
@@ -278,16 +307,19 @@ test.describe("service status recovery", () => {
         await deliverSocketMessage(page, makeServiceStatusResponse(failedRequest, "success"));
         await expect(page.locator("#appstat_rtorrent .badge-service-stale").first()).toBeVisible();
 
-        await expect.poll(() => page.evaluate(() => (window as unknown as { __serviceStatusRequests: unknown[] }).__serviceStatusRequests.length), { timeout: 12000 }).toBe(2);
+        await page.clock.fastForward(5_800);
+        await expect.poll(() => page.evaluate(() => (window as unknown as { __serviceStatusRequests: unknown[] }).__serviceStatusRequests.length)).toBe(2);
         await deliverSocketMessage(page, makeServiceStatusResponse(await readServiceStatusRequest(page, 1), "success"));
         await expect(page.locator("#appstat_rtorrent .badge-service-disabled-dot")).toBeVisible();
         await expect(page.locator("#appstat_rtorrent .badge-service-stale")).toHaveCount(0);
     });
 
-    test("keeps retrying aggregate status after repeated errors", async ({ page }) => {
+    test("keeps retrying aggregate status after repeated errors", async ({ page, wsBaseUrl }) => {
         await page.clock.install({ time: new Date("2026-03-24T14:30:00Z") });
-        await openDashboard(page);
-        await captureServiceStatusRequests(page);
+        await openDashboard(page, wsBaseUrl);
+        await expect.poll(() => page.evaluate(() => Boolean((window as unknown as { socket?: { connected?: boolean } }).socket?.connected))).toBe(true);
+        await disableEnginePingTimeout(page);
+        await captureServiceStatusRequests(page, { dropOtherRequests: true });
         await page.evaluate(() => (window as any).quickboxServiceIsland.onConnected(0));
         await expect.poll(() => page.evaluate(() => (window as any).__serviceStatusRequests.length)).toBe(1);
 
@@ -299,9 +331,9 @@ test.describe("service status recovery", () => {
         }
     });
 
-    test("keeps five second polling when only one collector is degraded", async ({ page }) => {
+    test("keeps five second polling when only one collector is degraded", async ({ page, wsBaseUrl }) => {
         await page.clock.install({ time: new Date("2026-03-24T14:30:00Z") });
-        await openDashboard(page);
+        await openDashboard(page, wsBaseUrl);
         await waitForConfirmedServiceStatus(page);
         await captureServiceStatusRequests(page);
         await page.evaluate(() => (window as any).quickboxServiceIsland.onConnected(0));
@@ -324,9 +356,9 @@ test.describe("service status recovery", () => {
         await expect.poll(() => page.evaluate(() => (window as any).__serviceStatusRequests.length)).toBeGreaterThan(requestsAfterDegradedReply);
     });
 
-    test("reconnect restarts dashboard widget polls stopped by repeated errors", async ({ page }) => {
+    test("reconnect restarts dashboard widget polls stopped by repeated errors", async ({ page, wsBaseUrl }) => {
         await page.clock.install({ time: new Date("2026-03-24T14:30:00Z") });
-        await openDashboard(page);
+        await openDashboard(page, wsBaseUrl);
         await expect.poll(() => page.evaluate(() => Boolean((window as unknown as { socket?: { connected?: boolean } }).socket?.connected))).toBe(true);
         await captureNetworkRequests(page);
         await page.evaluate(() => {
@@ -360,8 +392,8 @@ test.describe("service status recovery", () => {
 test.describe("service action confirmation", () => {
     test.setTimeout(45000);
 
-    test("keeps the confirmed switch value until the action result arrives", async ({ page }) => {
-        await openDashboard(page);
+    test("keeps the confirmed switch value until the action result arrives", async ({ page, wsBaseUrl }) => {
+        await openDashboard(page, wsBaseUrl);
         await captureServiceControlRequests(page);
         await page.evaluate(() => (window as any).quickboxServiceIsland.onConnected(0));
         await expect.poll(() => page.evaluate(() => (window as any).__serviceControlRequests.length)).toBeGreaterThan(0);
@@ -441,8 +473,8 @@ test.describe("service action confirmation", () => {
 test.describe("PMC widget state", () => {
     test.setTimeout(120000);
 
-    test("keeps search, sort and page size across a package data refresh", async ({ page }) => {
-        await openDashboard(page);
+    test("keeps search, sort and page size across a package data refresh", async ({ page, wsBaseUrl }) => {
+        await openDashboard(page, wsBaseUrl);
 
         await setPackageTableState(page, "deluge", [0, "desc"]);
         await expect.poll(async () => (await readPackageTableState(page))?.search).toBe("deluge");
@@ -479,8 +511,8 @@ test.describe("PMC widget state", () => {
         await expect(page.locator("#pmc_widget .qb-package-management__toolbar")).toHaveCount(1);
     });
 
-    test("keeps the current page when refreshed package data is unchanged", async ({ page }) => {
-        await openDashboard(page);
+    test("keeps the current page when refreshed package data is unchanged", async ({ page, wsBaseUrl }) => {
+        await openDashboard(page, wsBaseUrl);
 
         if (!(await goToSecondPage(page))) {
             test.skip(true, "the package list only has a single page");
@@ -494,8 +526,8 @@ test.describe("PMC widget state", () => {
         await expect(page.locator("#pmc_widget .qb-package-management__toolbar")).toHaveCount(1);
     });
 
-    test("clamps the current page when refreshed package data has fewer rows", async ({ page }) => {
-        await openDashboard(page);
+    test("clamps the current page when refreshed package data has fewer rows", async ({ page, wsBaseUrl }) => {
+        await openDashboard(page, wsBaseUrl);
 
         if (!(await goToSecondPage(page))) {
             test.skip(true, "the package list only has a single page");
@@ -510,7 +542,7 @@ test.describe("PMC widget state", () => {
 });
 
 test.describe("prefetch ordering", () => {
-    test("a late HTTP prefetch cannot overwrite WS data after changing language", async ({ page }) => {
+    test("a late HTTP prefetch cannot overwrite WS data after changing language", async ({ page, wsBaseUrl }) => {
         await page.addInitScript(() => {
             const win = window as unknown as { prefetchControl: PrefetchControl };
             let releaseBody: () => void = () => {};
@@ -564,7 +596,7 @@ test.describe("prefetch ordering", () => {
             });
         });
 
-        await page.goto(WS_BASE_URL);
+        await page.goto(wsBaseUrl);
         await expect.poll(async () => page.evaluate(() => {
             return Boolean((window as unknown as { socket?: SocketLike }).socket?.connected);
         })).toBe(true);
@@ -602,8 +634,8 @@ interface SocketLike {
     emit: (event: string, payload?: unknown) => void;
 }
 
-test("disables dashboard commands and marks service status stale while disconnected", async ({ page }) => {
-    await page.goto(`${WS_BASE_URL}?locale=en`);
+test("disables dashboard commands and marks service status stale while disconnected", async ({ page, wsBaseUrl }) => {
+    await page.goto(`${wsBaseUrl}?locale=en`);
     const install = page.locator("#pmc_widget").getByRole("button", { name: "Install", exact: true }).first();
     await expect(install).toBeEnabled();
     const badge = page.locator("#appstat_rtorrent [data-observed-at]");
@@ -641,9 +673,9 @@ test("disables dashboard commands and marks service status stale while disconnec
     await expect(page.getByText(/connection lost before the operation result could be confirmed/i)).toBeVisible();
 });
 
-test("reports a backend outage after startup and stops after three reconnect attempts", async ({ page }) => {
+test("reports a backend outage after startup and stops after three reconnect attempts", async ({ page, wsBaseUrl }) => {
     await page.clock.install();
-    await page.goto(`${WS_BASE_URL}?locale=en`);
+    await page.goto(`${wsBaseUrl}?locale=en`);
     const search = page.locator("#dataTable1-search");
     await search.fill("emby");
     const install = page.locator('#pmc_widget tr[data-row-key="emby"]').getByRole("button", { name: "Install", exact: true });
@@ -662,12 +694,25 @@ test("reports a backend outage after startup and stops after three reconnect att
         }
     });
     await page.evaluate(() => {
-        const socket = (window as unknown as { socket: { io: { engine: { close: () => void } } } }).socket;
-        socket.io.engine.close();
+        const win = window as unknown as {
+            socket: { io: { on: (event: string, fn: () => void) => void; engine: { close: () => void } } };
+            __reconnectErrors?: number;
+        };
+        win.__reconnectErrors = 0;
+        win.socket.io.on("reconnect_error", () => {
+            win.__reconnectErrors = (win.__reconnectErrors ?? 0) + 1;
+        });
+        win.socket.io.engine.close();
     });
     const alert = page.getByRole("alert").filter({ hasText: "Backend service unavailable" });
     await expect(alert).toContainText("Retrying (1/3)");
     await expect(install).toBeDisabled();
+    for (const [attempt, maxDelayMs] of [[1, 1_600], [2, 3_100], [3, 6_100]] as const) {
+        if (failedHandshakes < attempt) {
+            await page.clock.fastForward(maxDelayMs);
+        }
+        await expect.poll(() => page.evaluate(() => (window as unknown as { __reconnectErrors: number }).__reconnectErrors)).toBeGreaterThanOrEqual(attempt);
+    }
     await expect(alert).toContainText("after 3 attempts. Automatic refresh has stopped.", { timeout: 15_000 });
     await expect(alert).toContainText("502");
     expect(failedHandshakes).toBe(3);
@@ -682,7 +727,7 @@ test("reports a backend outage after startup and stops after three reconnect att
     expect(await page.evaluate(() => performance.timeOrigin)).toBe(documentId);
 });
 
-test("retries a hanging bootstrap and reads the initial theme from the server", async ({ page }) => {
+test("retries a hanging bootstrap and reads the initial theme from the server", async ({ page, wsBaseUrl }) => {
     await page.clock.install();
     let attempts = 0;
     let finish: () => void = () => {};
@@ -701,7 +746,7 @@ test("retries a hanging bootstrap and reads the initial theme from the server", 
         await route.fulfill({ response, json: { ...payload, serviceTheme: "smoked" } });
     });
     try {
-        await page.goto(`${WS_BASE_URL}?locale=en`);
+        await page.goto(`${wsBaseUrl}?locale=en`);
         await expect.poll(() => attempts).toBe(1);
         await expect(page.locator("body")).toHaveAttribute("data-theme", "defaulted");
         await page.clock.runFor(10_001);
@@ -717,8 +762,8 @@ test("retries a hanging bootstrap and reads the initial theme from the server", 
     }
 });
 
-test("uses the theme cookie before bootstrap, then applies the server theme", async ({ page }) => {
-    await page.context().addCookies([{ name: "quickbox_theme", value: "smoked", url: WS_BASE_URL }]);
+test("uses the theme cookie before bootstrap, then applies the server theme", async ({ page, wsBaseUrl }) => {
+    await page.context().addCookies([{ name: "quickbox_theme", value: "smoked", url: wsBaseUrl }]);
     let release: () => void = () => {};
     const gate = new Promise<void>((resolve) => { release = resolve; });
     await page.route("**/node/bootstrap*", async (route) => {
@@ -728,7 +773,7 @@ test("uses the theme cookie before bootstrap, then applies the server theme", as
         await route.fulfill({ response, json: { ...payload, serviceTheme: "defaulted" } });
     });
     try {
-        await page.goto(WS_BASE_URL);
+        await page.goto(wsBaseUrl);
         await expect(page.locator("body")).toHaveAttribute("data-theme", "smoked");
         release();
         await expect(page.locator("#pmc_widget [aria-busy='false'] table")).toBeVisible();
@@ -738,7 +783,7 @@ test("uses the theme cookie before bootstrap, then applies the server theme", as
     }
 });
 
-test("a late bootstrap preserves the theme selected while loading", async ({ page }) => {
+test("a late bootstrap preserves the theme selected while loading", async ({ page, wsBaseUrl }) => {
     let release: () => void = () => {};
     const gate = new Promise<void>(resolve => { release = resolve; });
     await page.route("**/node/bootstrap*", async (route) => {
@@ -748,7 +793,7 @@ test("a late bootstrap preserves the theme selected while loading", async ({ pag
         await route.fulfill({ response, json: { ...payload, serviceTheme: "defaulted" } });
     });
     try {
-        await page.goto(WS_BASE_URL);
+        await page.goto(wsBaseUrl);
         await page.locator("#noticePanel > button").click();
         await page.locator('#noticeDropdown a[href="#dashadjust"]').click();
         await page.locator("#node-theme-options .qb-chrome-option").filter({
@@ -763,9 +808,9 @@ test("a late bootstrap preserves the theme selected while loading", async ({ pag
     }
 });
 
-test("updates network rates when interfaces join, reset and disappear", async ({ page }) => {
+test("updates network rates when interfaces join, reset and disappear", async ({ page, wsBaseUrl }) => {
     await page.route("**/socket.io/**", route => route.abort());
-    await page.goto(WS_BASE_URL);
+    await page.goto(wsBaseUrl);
     await expect.poll(() => isPackageTableReady(page)).toBe(true);
     const sendSample = (ts: number, counters: Record<string, number>) => page.evaluate(({ ts, counters }) => {
         const bridge = (window as unknown as { quickboxNetworkIsland: { onMessage: (value: unknown) => boolean } }).quickboxNetworkIsland;

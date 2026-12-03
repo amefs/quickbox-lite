@@ -3,9 +3,18 @@ name: CI
 on:
   workflow_dispatch:
   push:
+    branches:
+      - master
+      - development
+    paths-ignore:
+      - '**.md'
   pull_request:
     paths-ignore:
-    - '**.md'
+      - '**.md'
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' && github.ref != 'refs/heads/development' }}
 
 jobs:
   es-linter-for-ts:
@@ -164,7 +173,7 @@ jobs:
           cache-dependency-glob: uv.lock
       - run: uv sync --locked
       - name: Run system tests
-        run: uv run --locked pytest -v ${{ matrix.paths }}
+        run: uv run --locked pytest -n auto -v ${{ matrix.paths }}
 
   dashboard-changes:
     name: Select acceptance
