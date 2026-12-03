@@ -4,10 +4,12 @@ ssl_ciphers ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDS
 ssl_ecdh_curve auto;
 ssl_session_cache shared:SSL:10m;
 ssl_session_tickets off;
-ssl_stapling on;
-ssl_stapling_verify on;
-resolver 127.0.0.1 valid=300s;
-resolver_timeout 5s;
+# OCSP stapling is disabled by default: snakeoil certs have no OCSP responder,
+# Let's Encrypt discontinued OCSP responders, and 127.0.0.1:53 is absent on stock hosts.
+#ssl_stapling on;
+#ssl_stapling_verify on;
+#resolver 127.0.0.1 valid=300s;
+#resolver_timeout 5s;
 # Disable preloading HSTS for now.  You can use the commented out header line that includes
 # the "preload" directive if you understand the implications.
 #add_header Strict-Transport-Security "max-age=63072000; includeSubdomains; preload";

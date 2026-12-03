@@ -280,6 +280,7 @@ function _managedUpdatePaths() {
 	fi
 	printf '%s\n' \
 		/etc/nginx/sites-enabled/default \
+		/etc/nginx/snippets/ssl-params.conf \
 		/etc/profile \
 		/etc/update-motd.d/01-custom \
 		/etc/systemd/system/ttyd.service \

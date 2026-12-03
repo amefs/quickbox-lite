@@ -1156,6 +1156,9 @@ function _insngx() {
 	rm -rf /etc/nginx/sites-enabled/default
 	cp ${local_setup_template}nginx/default.template /etc/nginx/sites-enabled/default || return 1
 
+	mkdir -p /srv/.well-known/acme-challenge
+	chown -R root:www-data /srv/.well-known 2>/dev/null || true
+
 	mkdir -p /etc/nginx/ssl/
 	mkdir -p /etc/nginx/snippets/
 	mkdir -p /etc/nginx/apps/
