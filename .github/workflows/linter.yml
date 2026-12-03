@@ -41,10 +41,19 @@ jobs:
           cd setup/dashboard/ws || exit 1
           npm run lint
 
-    - name: Run tests
+    - name: Run tests with coverage
       run: |
           cd setup/dashboard/ws || exit 1
-          npm test
+          npm run test:coverage
+
+    - name: Upload dashboard WS coverage
+      if: always()
+      uses: actions/upload-artifact@v6
+      with:
+        name: dashboard-ws-coverage
+        path: setup/dashboard/ws/coverage
+        if-no-files-found: ignore
+        retention-days: 7
 
     - name: Verify the committed dashboard bundle matches the sources
       run: |
@@ -83,6 +92,11 @@ jobs:
       run: |
           cd setup/dashboard/web || exit 1
           npm run lint
+
+    - name: Run tests
+      run: |
+          cd setup/dashboard/web || exit 1
+          npm test
 
     - name: Verify the committed web bundle matches the sources
       run: |
@@ -141,9 +155,17 @@ jobs:
       - name: Check all package lifecycle scripts and templates
         if: ${{ !cancelled() }}
         run: python3 scripts/lint-package-scripts.py
-      - name: Test package and repository lint rules
+      - name: Test package and repository lint rules with coverage
         if: ${{ !cancelled() }}
-        run: uv run --locked pytest -q tests/lint
+        run: uv run --locked pytest --cov=scripts --cov-report=term-missing --cov-report=xml:coverage-python.xml -q tests/lint
+      - name: Upload Python lint coverage
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: python-lint-coverage
+          path: coverage-python.xml
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Check tracked file modes and line endings
         if: ${{ !cancelled() }}
         run: python3 scripts/lint-repo-files.py

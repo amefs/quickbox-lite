@@ -118,4 +118,21 @@ export default defineConfig(
             "comma-dangle": ["error", "always-multiline"],
         },
     },
+    {
+        files: ["tests/**/*.ts", "tests/**/*.tsx"],
+        languageOptions: {
+            globals: {
+                ...globals.node,
+            },
+            ecmaVersion: 2022,
+            sourceType: "module",
+            parserOptions: {
+                project: "./tsconfig.json",
+                tsconfigRootDir: __dirname,
+            },
+        },
+        rules: {
+            "@typescript-eslint/no-floating-promises": "off",
+        },
+    },
 );

@@ -1934,7 +1934,7 @@ $(if [[ $autoreboot == 1 ]]; then echo -e "\n${INFO_TEXT_SUMMARY_17}\n"; fi)\
 		else
 			_startinstall
 		fi
-	elif (whiptail --title "$INFO" --yesno "$INFO_TEXT_ABORT" --yes-button "$BUTTON_EDIT" --no-button "$BUTTON_ABORT" 8 72); then
+	elif (whiptail --title "$INFO" --yesno "$INFO_TEXT_EDIT_CHOICE" --yes-button "$BUTTON_EDIT" --no-button "$BUTTON_ABORT" 8 72); then
 		# display a menu for each question
 		local menu_choice
 		menu_choice=$(
