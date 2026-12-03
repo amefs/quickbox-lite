@@ -1,8 +1,7 @@
-import { test, expect } from "@playwright/test";
-
 import type { DashboardBootstrapPayload } from "../../setup/dashboard/ws/src/shared/bootstrap-contract";
 import {
-    WS_BASE_URL,
+    test,
+    expect,
     expectFocusInside,
     getRenderedWidgetText,
     resetMockProfile,
@@ -17,9 +16,9 @@ test.beforeEach(async ({ page }) => {
 // ── Language switching ──────────────────────────────────────
 
 test.describe("Language Switching", () => {
-    test.afterEach(async ({ page }) => {
+    test.afterEach(async ({ page, wsBaseUrl }) => {
         // Always reset to English after each test
-        await page.request.get(`${WS_BASE_URL}/set?lang=en`);
+        await page.request.get(`${wsBaseUrl}/set?lang=en`);
     });
 
     test("localizes package table controls, result counts and empty results", async ({ page }) => {
@@ -47,9 +46,9 @@ test.describe("Language Switching", () => {
         await expect(table.getByText("Aucun résultat ne correspond à la recherche.")).toBeVisible();
     });
 
-    test("should switch frontend language to Chinese and inspect debug console", async ({ page }, testInfo) => {
+    test("should switch frontend language to Chinese and inspect debug console", async ({ page, wsBaseUrl }, testInfo) => {
         // Verify /set still normalizes locale for legacy callers
-        const setResponse = await page.request.get(`${WS_BASE_URL}/set?lang=zh-cn`);
+        const setResponse = await page.request.get(`${wsBaseUrl}/set?lang=zh-cn`);
         expect(setResponse.ok()).toBeTruthy();
         const locale = await setResponse.text();
         expect(locale).toBe("zh");
@@ -60,7 +59,7 @@ test.describe("Language Switching", () => {
         await expect(page.locator("#meterram")).toContainText("物理内存", { timeout: 10_000 });
 
         // Load the Ant Design debug page to verify visually
-        await page.goto(`${WS_BASE_URL}/debug?locale=zh`);
+        await page.goto(`${wsBaseUrl}/debug?locale=zh`);
         await page.locator("[data-url='/node/data/system_uptime']").click();
         await expect.poll(() => getRenderedWidgetText(page), { timeout: 10_000 }).toMatch(/\d+天\d+小时\d+分/);
         await snap(page, testInfo, "language-chinese-uptime");
@@ -109,12 +108,12 @@ test.describe("Language Switching", () => {
         await snap(page, testInfo, "language-english-ram");
     });
 
-    test("uses the server language without saving it as a browser preference", async ({ page }) => {
+    test("uses the server language without saving it as a browser preference", async ({ page, wsBaseUrl }) => {
         await page.addInitScript(() => {
             Object.defineProperty(navigator, "language", { value: "de-DE" });
         });
         await setMockProfile(page, "server-locale-zh");
-        const bootstrap = await page.request.get(`${WS_BASE_URL}/node/bootstrap`);
+        const bootstrap = await page.request.get(`${wsBaseUrl}/node/bootstrap`);
         expect(await bootstrap.json()).toMatchObject({ defaultLocale: "zh" });
 
         await page.goto("/");
@@ -122,11 +121,11 @@ test.describe("Language Switching", () => {
         await expect(page.locator("#service_control_widget")).toContainText("服务控制中心");
         expect((await page.context().cookies()).map((cookie) => cookie.name)).not.toContain("quickbox_locale");
 
-        await page.goto(`${WS_BASE_URL}/debug`);
+        await page.goto(`${wsBaseUrl}/debug`);
         await expect(page.locator("html")).toHaveAttribute("lang", "zh");
 
         await resetMockProfile(page);
-        const unconfigured = await page.request.get(`${WS_BASE_URL}/node/bootstrap`);
+        const unconfigured = await page.request.get(`${wsBaseUrl}/node/bootstrap`);
         expect(await unconfigured.json()).toMatchObject({ defaultLocale: null });
         await page.goto("/");
         await expect(page.locator("#pmc_widget table")).toBeVisible();
@@ -155,17 +154,17 @@ test.describe("Language Switching", () => {
         await expect(page.locator("#service_control_widget")).toContainText("Service Control Center");
     });
 
-    test("should reject invalid locale and fall back to English", async ({ page }) => {
-        const setResponse = await page.request.get(`${WS_BASE_URL}/set?lang=xx-invalid`);
+    test("should reject invalid locale and fall back to English", async ({ page, wsBaseUrl }) => {
+        const setResponse = await page.request.get(`${wsBaseUrl}/set?lang=xx-invalid`);
         expect(setResponse.ok()).toBeTruthy();
         const locale = await setResponse.text();
         expect(locale).toBe("en");
     });
 
-    test("should support all valid locales", async ({ page }) => {
+    test("should support all valid locales", async ({ page, wsBaseUrl }) => {
         const locales = ["en", "zh", "de", "fr", "es", "da"];
         for (const lang of locales) {
-            const response = await page.request.get(`${WS_BASE_URL}/set?lang=${lang}`);
+            const response = await page.request.get(`${wsBaseUrl}/set?lang=${lang}`);
             expect(response.ok()).toBeTruthy();
         }
     });

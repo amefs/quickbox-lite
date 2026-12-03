@@ -1,6 +1,4 @@
-import { test, expect } from "@playwright/test";
-
-import { resetMockProfile, setMockProfile, snap } from "./support/helpers";
+import { test, expect, resetMockProfile, setMockProfile, snap } from "./support/helpers";
 
 test.beforeEach(async ({ page }) => {
     await resetMockProfile(page);

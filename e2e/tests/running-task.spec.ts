@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import { test, expect, type Page } from "@playwright/test";
-
-import { resetMockProfile, setMockProfile, waitForSocket } from "./support/helpers";
+import { test, expect, type Page, resetMockProfile, setMockProfile, waitForSocket } from "./support/helpers";
 
 async function openInstalling(page: Page) {
     await setMockProfile(page, "installing");

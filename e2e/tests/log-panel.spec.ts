@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import { test, expect, type Page } from "@playwright/test";
 import path from "node:path";
 
 import type { WsWidgetRequest } from "../../setup/dashboard/ws/src/shared/ws-message";
-import { resetMockProfile, setMockProfile } from "./support/helpers";
+import { test, expect, type Page, resetMockProfile, setMockProfile } from "./support/helpers";
 
 test.beforeEach(async ({ page }) => {
     await resetMockProfile(page);
