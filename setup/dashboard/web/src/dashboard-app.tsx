@@ -6,6 +6,7 @@ import { Alert, Button, Card, Col, ConfigProvider, Layout, Row } from "antd";
 import { useTranslation } from "react-i18next";
 
 import type { DashboardBootstrapPayload } from "../../ws/src/shared/bootstrap-contract";
+import { filterEnabledDashboardMenuEntries } from "../../ws/src/shared/dashboard-menu";
 import { DashboardHeader, DashboardSidebar } from "./components/dashboard-layout";
 import {
     BandwidthTablesSlot,
@@ -18,7 +19,7 @@ import {
     SystemLoadSlot,
     UptimeSlot,
 } from "./runtime/data-slots";
-import { ServiceControlSlot } from "./runtime/service-control-client";
+import { ServiceControlSlot, useServiceControlRows } from "./runtime/service-control-client";
 import { executeBoxAction, useCommandConnection, type BackendRetryState } from "./runtime/dashboard-runtime-client";
 import { SystemResponseSlot } from "./runtime/system-response-client";
 import { getAntdThemeConfig, useDashboardTheme } from "./runtime/theme-store";
@@ -46,6 +47,11 @@ export function DashboardApp({ bootstrap, bootstrapReady = true, backendRetry = 
     }
     const locale = normalizeLocale(i18n.language);
     const { config, menuState } = bootstrap.chrome;
+    const serviceRows = useServiceControlRows(bootstrap);
+    const visibleMenuState = {
+        ...menuState,
+        installedMenuEntries: filterEnabledDashboardMenuEntries(menuState.installedMenuEntries, serviceRows),
+    };
 
     return (
         <ConfigProvider locale={getAntdLocale(locale)} theme={getAntdThemeConfig(activeTheme)}>
@@ -56,7 +62,7 @@ export function DashboardApp({ bootstrap, bootstrapReady = true, backendRetry = 
                 </header>
                 <Layout style={{ background: "transparent" }}>
                     <div id="quickbox-sidebar-root" className="leftpanel ps">
-                        <DashboardSidebar username={config.username} menuState={menuState} theme={activeTheme} />
+                        <DashboardSidebar username={config.username} menuState={visibleMenuState} theme={activeTheme} />
                     </div>
                     <Layout.Content className="mainpanel" style={{ background: "transparent" }}>
                         <div className="contentpanel">

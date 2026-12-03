@@ -7,6 +7,7 @@ import { isPackageInstalled } from "./panels";
 
 interface MenuEntry {
     package?: string;
+    serviceId?: string;
     lockfile?: string;
     name: string;
     url: string;
@@ -21,7 +22,7 @@ export interface DashboardMenuState {
 }
 
 const menuEntries: MenuEntry[] = [
-    { package: "rutorrent", name: "ruTorrent", url: "/rutorrent/", logo: "img/brands/rtorrent.png" },
+    { package: "rutorrent", serviceId: "rtorrent", name: "ruTorrent", url: "/rutorrent/", logo: "img/brands/rtorrent.png" },
     { package: "flood", name: "Flood", url: "/$username$/flood/", logo: "img/brands/flood.png" },
     { package: "deluge", name: "Deluge Web", url: "/deluge/", logo: "img/brands/deluge.png" },
     { package: "transmission", name: "Transmission Web Control", url: "/transmission", logo: "img/brands/transmission.png" },
@@ -69,6 +70,15 @@ function isEntryInstalled(entry: MenuEntry) {
     return false;
 }
 
+function resolveMenuEntry(entry: MenuEntry): MenuEntry {
+    if (!entry.package) {
+        return entry;
+    }
+    const pkg = getPackage(entry.package);
+    const serviceIds = Object.keys(pkg?.services ?? {});
+    return serviceIds.length === 1 ? { ...entry, serviceId: serviceIds[0] } : entry;
+}
+
 async function isWebConsoleVisible() {
     const ttyd = getPackage("ttyd");
     if (!ttyd || !isPackageInstalled(ttyd) || !ttyd.services) {
@@ -83,7 +93,7 @@ async function isWebConsoleVisible() {
 }
 
 export async function resolveDashboardMenuState(): Promise<DashboardMenuState> {
-    const installedMenuEntries = menuEntries.filter(isEntryInstalled);
+    const installedMenuEntries = menuEntries.filter(isEntryInstalled).map(resolveMenuEntry);
     const installedDownloadEntries = downloadEntries.filter(isEntryInstalled);
     const showPluginTab = isEntryInstalled({ package: "rutorrent", name: "ruTorrent", url: "/rutorrent/" });
     const showWebConsole = await isWebConsoleVisible();

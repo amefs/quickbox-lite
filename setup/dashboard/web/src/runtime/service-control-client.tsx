@@ -569,3 +569,8 @@ export function ServiceControlSlot({ bootstrap, ready = true }: { bootstrap: Das
         />
     );
 }
+
+export function useServiceControlRows(bootstrap: DashboardBootstrapPayload): ServiceRow[] {
+    const store = serviceStore ?? registerServiceControlIsland(bootstrap);
+    return useSyncExternalStore(store.subscribe, store.getSnapshot, store.getServerSnapshot).rows;
+}
